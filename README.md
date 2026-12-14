@@ -3,7 +3,7 @@
 [![Lisensi: GPL v3](https://img.shields.io/badge/lisensi-GPLv3-0e6e5c)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0e6e5c)](pyproject.toml)
 [![PySide6](https://img.shields.io/badge/antarmuka-PySide6-0e6e5c)](https://doc.qt.io/qtforpython-6/)
-[![Tes](https://img.shields.io/badge/tes-73%20lulus-0e6e5c)](tests)
+[![Tes](https://img.shields.io/badge/tes-77%20lulus-0e6e5c)](tests)
 [![Versi 0.1.0](https://img.shields.io/badge/versi-0.1.0-0e6e5c)](docs/manual.html)
 
 Aplikasi desktop untuk melabeli citra endoskopi gastrointestinal: kotak untuk deteksi, poligon untuk segmentasi instance. Deteksi AI bisa dijalankan per gambar sebagai titik awal, hasilnya tetap dikoreksi manual. Bagian dari **Solid Innovation Project**.
@@ -262,6 +262,14 @@ powershell -ExecutionPolicy Bypass -File packaging\build_windows_onefile.ps1
 ```
 
 Versi satu berkas memakai `packaging/gastroannotate_onefile.spec`, versi folder memakai `packaging/gastroannotate.spec`. Daftar modul yang dibuang sengaja dibuat sama di keduanya.
+
+Setelah build, periksa dulu isi paketnya sebelum dibagikan:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\periksa_paket.ps1
+```
+
+Pemeriksa itu membaca langsung isi arsip PyInstaller dan memastikan Qt, numpy, cv2, dan buku manual benar-benar ikut, bukan hanya melihat ukuran berkas. Pemeriksaan yang sama dijalankan otomatis di GitHub Actions sebelum paket diunggah. Alasannya nyata: rilis v0.1.0 pernah terbit dengan EXE 8,4 MB yang tidak memuat Qt sama sekali, sehingga tidak bisa dibuka. Penyebabnya daftar modul wajib yang kosong di berkas spec. Sekarang daftar itu diisi lewat `gastroannotate.brand.import_roots()` dan dijaga oleh `tests/test_packaging.py`.
 
 macOS:
 

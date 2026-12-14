@@ -66,6 +66,11 @@ jobs:
       - name: Bangun paket
         run: ${{ matrix.skrip }}
 
+      - name: Periksa isi paket Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\packaging\periksa_paket.ps1
+
       - name: Unggah artefak
         uses: actions/upload-artifact@v4
         with:

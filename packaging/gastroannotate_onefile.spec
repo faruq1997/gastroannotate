@@ -16,6 +16,14 @@ ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 SRC = os.path.join(ROOT, "src")
 LAUNCHER = os.path.join(SPECPATH, "launcher.py")
 
+sys.path.insert(0, SRC)
+
+from gastroannotate.brand import import_roots  # noqa: E402
+
+# Modul yang dipaksa ikut. Tanpa ini, penelusuran impor bisa melewatkan Qt
+# dan menghasilkan EXE yang gagal dibuka (pernah terjadi di GitHub Actions).
+HIDDEN_IMPORTS = import_roots()
+
 EXCLUDES = [
     "PySide6.QtWebEngineCore",
     "PySide6.QtWebEngineWidgets",
@@ -69,7 +77,7 @@ a = Analysis(
     pathex=[SRC],
     binaries=[],
     datas=[(os.path.join(ROOT, "docs", "manual.html"), "docs")],
-    hiddenimports=[],
+    hiddenimports=HIDDEN_IMPORTS,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
