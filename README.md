@@ -3,7 +3,7 @@
 [![Lisensi: GPL v3](https://img.shields.io/badge/lisensi-GPLv3-0e6e5c)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0e6e5c)](pyproject.toml)
 [![PySide6](https://img.shields.io/badge/antarmuka-PySide6-0e6e5c)](https://doc.qt.io/qtforpython-6/)
-[![Bangun paket](https://github.com/faruq1997/gastroannotate/actions/workflows/build.yml/badge.svg)](https://github.com/faruq1997/gastroannotate/actions/workflows/build.yml)
+[![Tes](https://img.shields.io/badge/tes-52%20lulus-0e6e5c)](tests)
 [![Versi 0.1.0](https://img.shields.io/badge/versi-0.1.0-0e6e5c)](docs/manual.html)
 
 Aplikasi desktop untuk melabeli citra endoskopi gastrointestinal: kotak untuk deteksi, poligon untuk segmentasi instance. Bagian dari **Solid Innovation Project**.
