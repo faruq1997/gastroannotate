@@ -44,6 +44,7 @@ from ..brand import (
     PROJECT_FAMILY,
     WINDOW_TITLE,
 )
+from ..core.ai import AiError, AiSettings, infer_image, match_class
 from ..core.annotation import Annotation, AnnotationError, Shape
 from ..core.exporter import ExportCancelled, export_project
 from ..core.history import History
@@ -51,6 +52,7 @@ from ..core.importer import ImportCancelled, import_masks as import_mask_files
 from ..core.project import Project, ProjectError
 from .canvas import CanvasView
 from .dialogs import (
+    AiSettingsDialog,
     ClassDialog,
     ExportDialog,
     InfoDialog,
@@ -76,6 +78,7 @@ class MainWindow(QMainWindow):
         key = str(self._settings.value("tema", DEFAULT_KEY))
         self._palette_key = key if key in PALETTES else DEFAULT_KEY
         self._palette = PALETTES[self._palette_key]
+        self._ai = self._load_ai_settings()
 
         self._project: Project | None = None
         self._annotation: Annotation | None = None
@@ -340,6 +343,14 @@ class MainWindow(QMainWindow):
             menu_tool.addAction(action)
 
         menu_tool.addSeparator()
+        self.act_ai_detect = QAction("Deteksi polip dengan AI", self)
+        self.act_ai_detect.setShortcut(QKeySequence("Ctrl+Shift+A"))
+        self.act_ai_detect.triggered.connect(self.detect_with_ai)
+        self.act_ai_settings = QAction("Pengaturan AI…", self)
+        self.act_ai_settings.triggered.connect(self.show_ai_settings)
+        menu_tool.addAction(self.act_ai_detect)
+        menu_tool.addAction(self.act_ai_settings)
+
         self.act_prev = QAction("Gambar sebelumnya", self)
         self.act_prev.setShortcut(QKeySequence("A"))
         self.act_prev.triggered.connect(lambda: self.step_image(-1))
@@ -1005,6 +1016,133 @@ class MainWindow(QMainWindow):
             lines.extend(["", *result.notes])
         InfoDialog("Impor selesai", "Impor mask selesai", "\n".join(lines), self).exec()
 
+    # -------------------------------------------------------------------- AI
+
+    def _load_ai_settings(self) -> AiSettings:
+        def read(key: str, default: str) -> str:
+            return str(self._settings.value(f"ai/{key}", default))
+
+        def read_float(key: str, default: float) -> float:
+            try:
+                return float(self._settings.value(f"ai/{key}", default))
+            except (TypeError, ValueError):
+                return default
+
+        return AiSettings(
+            api_key=read("api_key", ""),
+            api_url=read("api_url", "") or AiSettings().api_url,
+            model_id=read("model_id", "") or AiSettings().model_id,
+            confidence=read_float("confidence", 0.4),
+            overlap=read_float("overlap", 0.3),
+        )
+
+    def _save_ai_settings(self) -> None:
+        self._settings.setValue("ai/api_key", self._ai.api_key)
+        self._settings.setValue("ai/api_url", self._ai.api_url)
+        self._settings.setValue("ai/model_id", self._ai.model_id)
+        self._settings.setValue("ai/confidence", self._ai.confidence)
+        self._settings.setValue("ai/overlap", self._ai.overlap)
+        self._settings.sync()
+
+    def show_ai_settings(self) -> None:
+        dialog = AiSettingsDialog(self._ai, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        self._ai = dialog.settings()
+        self._save_ai_settings()
+        self.statusBar().showMessage("Pengaturan AI disimpan.", 3000)
+        self._update_actions()
+
+    def detect_with_ai(self) -> None:
+        if self._project is None or self._annotation is None or self._current_index < 0:
+            return
+        if not self._ai.configured:
+            self.show_ai_settings()
+            if not self._ai.configured:
+                return
+
+        paths = self._project.image_paths
+        if not (0 <= self._current_index < len(paths)):
+            return
+        image_path = paths[self._current_index]
+
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        self.statusBar().showMessage(f"Mendeteksi {image_path.name} lewat AI…")
+        try:
+            result = infer_image(image_path, self._ai)
+        except AiError as exc:
+            QApplication.restoreOverrideCursor()
+            self.statusBar().clearMessage()
+            self._error("Deteksi AI gagal", str(exc))
+            return
+        except Exception as exc:  # noqa: BLE001 - tampilkan penyebabnya ke pengguna
+            QApplication.restoreOverrideCursor()
+            self.statusBar().clearMessage()
+            self._error("Deteksi AI gagal", str(exc))
+            return
+        finally:
+            if QApplication.overrideCursor() is not None:
+                QApplication.restoreOverrideCursor()
+
+        self.statusBar().clearMessage()
+        if not result.predictions:
+            self._warn(
+                "Tidak ada objek terdeteksi",
+                f"Model {self._ai.model_id} tidak menemukan objek pada {image_path.name} "
+                f"pada ambang keyakinan {self._ai.confidence:.2f}. "
+                "Turunkan ambang di Pengaturan AI bila objeknya kecil atau samar.",
+            )
+            return
+
+        class_names = self._project.class_names()
+        shapes: list[Shape] = []
+        unknown: dict[str, int] = {}
+        for item in result.predictions:
+            label = match_class(item.label, class_names)
+            if label not in class_names:
+                unknown[label] = unknown.get(label, 0) + 1
+            shape = Shape(label=label, kind=item.kind, points=[list(p) for p in item.points])
+            shape.clamp(result.image_width or self._image_size[0], result.image_height or self._image_size[1])
+            if shape.is_valid():
+                shapes.append(shape)
+
+        if not shapes:
+            self._warn(
+                "Hasil AI tidak bisa dipakai",
+                "Model mengembalikan objek, tetapi tidak ada yang bisa disimpan sebagai "
+                "kotak atau poligon yang sah.",
+            )
+            return
+
+        self._history.begin(self._annotation.shapes)
+        self._annotation.shapes = list(self._annotation.shapes) + shapes
+        self._refresh_annotation()
+        self._canvas.select_indices(
+            list(range(len(self._annotation.shapes) - len(shapes), len(self._annotation.shapes)))
+        )
+        self._mark_dirty()
+        self._update_actions()
+
+        boxes = sum(1 for shape in shapes if shape.kind == "rect")
+        polygons = len(shapes) - boxes
+        lines = [
+            f"Gambar: {image_path.name}",
+            f"Objek ditambahkan: {len(shapes)}",
+        ]
+        if polygons:
+            lines.append(f"Poligon: {polygons}")
+        if boxes:
+            lines.append(f"Kotak: {boxes}")
+        if result.skipped:
+            lines.append(f"Objek dilewati karena tidak lengkap: {result.skipped}")
+        if unknown:
+            detail = ", ".join(f"{name} ({count})" for name, count in sorted(unknown.items()))
+            lines.append("")
+            lines.append(f"Label di luar daftar kelas: {detail}")
+            lines.append("Objek tetap disimpan dan bisa diganti lewat Sunting, Ganti label.")
+        lines.extend(["", "Periksa dan koreksi hasilnya sebelum diekspor."])
+        InfoDialog("Deteksi AI selesai", "Deteksi AI selesai", "\n".join(lines), self).exec()
+
     # ---------------------------------------------------------------- status
 
     def _on_zoom_changed(self, zoom: float) -> None:
@@ -1036,6 +1174,8 @@ class MainWindow(QMainWindow):
         self.act_delete.setEnabled(has_image)
         self.act_clear.setEnabled(has_image and bool(self._annotation and self._annotation.shapes))
         self.act_relabel.setEnabled(has_image)
+        self.act_ai_detect.setEnabled(has_image)
+        self.act_ai_settings.setEnabled(True)
         self.act_prev.setEnabled(has_project and self._current_index > 0)
         self.act_next.setEnabled(
             has_project
@@ -1097,7 +1237,10 @@ class MainWindow(QMainWindow):
             "  F: sesuaikan layar. Ctrl+0: ukuran asli.\n\n"
             "Berkas\n"
             "  Ctrl+S: simpan. Anotasi juga tersimpan otomatis setelah berhenti mengetik.\n"
-            "  Ctrl+E: ekspor dataset. Ctrl+I: impor mask menjadi poligon.\n"
+            "  Ctrl+E: ekspor dataset. Ctrl+I: impor mask menjadi poligon.\n\n"
+            "AI Deteksi\n"
+            "  Ctrl+Shift+A: deteksi objek pada gambar ini lewat Roboflow, lalu koreksi hasilnya.\n"
+            "  Alat, Pengaturan AI: isi API key dan ID model. Kunci disimpan di setelan aplikasi.\n\n"
             "  F1: buku manual lengkap di peramban."
         )
         InfoDialog("Panduan singkat", "Panduan singkat", body, self).exec()

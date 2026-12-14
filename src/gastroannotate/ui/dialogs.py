@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..core.ai import DEFAULT_API_URL, DEFAULT_MODEL_ID, AiSettings
 from ..core.exporter import ExportOptions
 from ..core.importer import MaskImportOptions
 from ..core.project import AnnotationClass, Project
@@ -380,6 +381,105 @@ class MaskImportDialog(QDialog):
             min_area=float(self._min_area.value()),
             epsilon=float(self._epsilon.value()),
             invert=self._invert.isChecked(),
+        )
+
+
+class AiSettingsDialog(QDialog):
+    """Isi API key dan model inferensi. Kunci tidak pernah ditulis ke folder proyek."""
+
+    def __init__(self, settings: AiSettings, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Pengaturan AI Deteksi")
+        self.setMinimumWidth(560)
+
+        self._key = QLineEdit(settings.api_key)
+        self._key.setEchoMode(QLineEdit.EchoMode.Password)
+        self._key.setPlaceholderText("API key Roboflow")
+        self._show = QCheckBox("Tampilkan kunci")
+        self._show.toggled.connect(self._toggle_echo)
+
+        self._url = QLineEdit(settings.api_url or DEFAULT_API_URL)
+        self._url.setPlaceholderText(DEFAULT_API_URL)
+        self._model = QLineEdit(settings.model_id or DEFAULT_MODEL_ID)
+        self._model.setPlaceholderText(DEFAULT_MODEL_ID)
+
+        self._confidence = QDoubleSpinBox()
+        self._confidence.setRange(0.01, 0.99)
+        self._confidence.setSingleStep(0.05)
+        self._confidence.setDecimals(2)
+        self._confidence.setValue(settings.confidence)
+        self._confidence.setToolTip(
+            "Ambang keyakinan minimum. Objek di bawah nilai ini tidak ditampilkan model."
+        )
+
+        self._overlap = QDoubleSpinBox()
+        self._overlap.setRange(0.0, 0.95)
+        self._overlap.setSingleStep(0.05)
+        self._overlap.setDecimals(2)
+        self._overlap.setValue(settings.overlap)
+        self._overlap.setToolTip(
+            "Batas tumpang tindih antar kotak. Nilai lebih tinggi menyimpan lebih banyak "
+            "kotak yang saling menutupi."
+        )
+
+        self._error = _error_label()
+
+        form = QFormLayout()
+        form.setSpacing(10)
+        form.addRow("API key", self._key)
+        form.addRow("", self._show)
+        form.addRow("Alamat layanan", self._url)
+        form.addRow("ID model", self._model)
+        form.addRow("Ambang keyakinan", self._confidence)
+        form.addRow("Batas tumpang tindih", self._overlap)
+
+        note = QLabel(
+            "Kunci disimpan di setelan aplikasi pada komputer ini, bukan di dalam folder "
+            "proyek dan bukan di dalam kode. Setiap deteksi mengirim gambar yang sedang "
+            "dibuka ke layanan Roboflow dan memakai kuota akun Anda."
+        )
+        note.setProperty("role", "muted")
+        note.setWordWrap(True)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Simpan")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Batal")
+        buttons.accepted.connect(self._accept)
+        buttons.rejected.connect(self.reject)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setSpacing(10)
+        layout.addLayout(form)
+        layout.addWidget(note)
+        layout.addWidget(self._error)
+        layout.addWidget(buttons)
+
+    def _toggle_echo(self, shown: bool) -> None:
+        self._key.setEchoMode(
+            QLineEdit.EchoMode.Normal if shown else QLineEdit.EchoMode.Password
+        )
+
+    def _accept(self) -> None:
+        if not self._key.text().strip():
+            self._error.setText("API key masih kosong.")
+            self._error.setVisible(True)
+            return
+        if not self._model.text().strip():
+            self._error.setText("ID model masih kosong.")
+            self._error.setVisible(True)
+            return
+        self.accept()
+
+    def settings(self) -> AiSettings:
+        return AiSettings(
+            api_key=self._key.text().strip(),
+            api_url=self._url.text().strip() or DEFAULT_API_URL,
+            model_id=self._model.text().strip() or DEFAULT_MODEL_ID,
+            confidence=float(self._confidence.value()),
+            overlap=float(self._overlap.value()),
         )
 
 

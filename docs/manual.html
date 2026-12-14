@@ -268,6 +268,7 @@
     <li><a href="#simpan">Penyimpanan otomatis</a></li>
     <li><a href="#navigasi">Berpindah gambar</a></li>
     <li><a href="#impor">Impor mask menjadi poligon</a></li>
+    <li><a href="#ai">Deteksi otomatis dengan AI</a></li>
     <li><a href="#ekspor">Ekspor dataset</a></li>
     <li><a href="#format">Format berkas</a></li>
     <li><a href="#pintasan">Daftar pintasan</a></li>
@@ -464,7 +465,83 @@
 
 <p>Mask yang ukurannya berbeda dari gambar dilewati dan dicatat di laporan akhir, bukan dipaksa menyesuaikan ukuran. Setelah impor selesai, muncul ringkasan berisi jumlah mask yang cocok, jumlah poligon yang dibuat, dan jumlah gambar tanpa mask.</p>
 
-<h2 id="ekspor">12. Ekspor dataset</h2>
+<h2 id="ai">12. Deteksi otomatis dengan AI</h2>
+
+<p>Deteksi AI memanggil model Roboflow untuk gambar yang sedang dibuka, lalu menambahkan hasilnya sebagai objek yang tinggal Anda koreksi. Ini bukan pengganti anotasi manual: hasil model tetap perlu diperiksa, terutama pada tepi polip yang samar.</p>
+
+<figure>
+  <img src="../dokumentasi/ai-deteksi.png" alt="Jendela GastroAnnotate setelah deteksi AI: satu poligon tujuh titik dan satu kotak hasil model masuk ke kanvas dan daftar objek.">
+  <figcaption>Hasil deteksi pada satu gambar. Poligon berasal dari model segmentasi, kotak dari model deteksi. Data pada tangkapan layar ini sintetis.</figcaption>
+</figure>
+
+<h3>Menyiapkan kunci akses</h3>
+
+<ol>
+  <li>Buka menu <strong>Alat, Pengaturan AI</strong>.</li>
+  <li>Tempel API key Roboflow Anda.</li>
+  <li>Periksa alamat layanan dan ID model. Bawaannya <code>https://serverless.roboflow.com</code> dan <code>kvasir-seg-d0wwf/1</code>.</li>
+  <li>Atur ambang keyakinan dan batas tumpang tindih bila perlu.</li>
+</ol>
+
+<table>
+  <thead>
+    <tr><th>Pengaturan</th><th>Arti</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>API key</td><td>Kunci akun Roboflow. Disimpan di setelan aplikasi pada komputer ini.</td></tr>
+    <tr><td>Alamat layanan</td><td>Alamat server inferensi. Ganti hanya bila memakai server sendiri.</td></tr>
+    <tr><td>ID model</td><td>Model yang dipanggil, dalam bentuk <code>nama-model/versi</code>.</td></tr>
+    <tr><td>Ambang keyakinan</td><td>Objek di bawah nilai ini tidak dikembalikan model. Bawaannya 0,40. Turunkan bila objek kecil tidak terdeteksi.</td></tr>
+    <tr><td>Batas tumpang tindih</td><td>Seberapa banyak dua kotak boleh saling menutupi sebelum salah satunya dibuang. Bawaannya 0,30.</td></tr>
+  </tbody>
+</table>
+
+<div class="catatan">
+  <p>API key disimpan di setelan aplikasi, bukan di dalam folder proyek dan bukan di dalam kode. Berkas proyek yang Anda bagikan tidak pernah memuat kunci Anda. Kunci hanya dikirim ke alamat layanan yang tercantum di pengaturan.</p>
+</div>
+
+<h3>Menjalankan deteksi</h3>
+
+<ol>
+  <li>Buka gambar yang ingin dideteksi.</li>
+  <li>Tekan <kbd>Ctrl</kbd>, <kbd>Shift</kbd>, dan <kbd>A</kbd>, atau pilih <strong>Alat, Deteksi polip dengan AI</strong>.</li>
+  <li>Tunggu sampai ringkasan muncul. Objek baru langsung masuk ke kanvas dan daftar objek.</li>
+  <li>Periksa hasilnya. Objek hasil AI bisa diubah, dipindah, diganti label, atau dihapus seperti objek biasa.</li>
+</ol>
+
+<p>Seluruh hasil satu kali deteksi masuk sebagai satu langkah riwayat, jadi satu kali <kbd>Ctrl</kbd> dan <kbd>Z</kbd> membatalkan semuanya sekaligus. Hasil AI juga belum tersimpan sampai penyimpanan otomatis berjalan, jadi Anda sempat membatalkannya tanpa mengubah berkas anotasi.</p>
+
+<h3>Bentuk objek mengikuti model</h3>
+
+<p>Bentuk objek ditentukan oleh balasan model, bukan oleh pilihan di aplikasi:</p>
+
+<ul>
+  <li>Model segmentasi mengirim titik-titik tepi objek, dan hasilnya disimpan sebagai poligon.</li>
+  <li>Model deteksi hanya mengirim kotak, dan hasilnya disimpan sebagai kotak.</li>
+</ul>
+
+<p>Model bawaan <code>kvasir-seg-d0wwf/1</code> dilatih sebagai pendeteksi objek, walaupun namanya memuat kata seg. Model itu mengembalikan kotak, bukan tepi polip. Untuk poligon, pilih model segmentasi lain dari akun Roboflow Anda, lalu ganti ID model di pengaturan.</p>
+
+<div class="catatan">
+  <p>Model satu kelas sering mengirim label berupa nomor, misalnya <code>0</code>, bukan nama kelas. Aplikasi memetakan nomor itu ke kelas proyek dengan urutan yang sama, jadi <code>0</code> menjadi kelas pertama, biasanya <code>polyp</code>. Label yang tidak dikenali tetap disimpan apa adanya dan dicatat di ringkasan.</p>
+</div>
+
+<h3>Kalau deteksi gagal</h3>
+
+<table>
+  <thead>
+    <tr><th>Pesan</th><th>Yang perlu dilakukan</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>API key masih kosong</td><td>Isi kunci di Pengaturan AI.</td></tr>
+    <tr><td>Layanan menolak permintaan (401)</td><td>Kunci salah, kedaluwarsa, atau tidak punya akses ke model itu. Periksa di dasbor Roboflow.</td></tr>
+    <tr><td>Layanan menolak permintaan (403 atau 429)</td><td>Kuota akun habis atau model dibatasi. Tunggu atau ganti akun.</td></tr>
+    <tr><td>Tidak bisa menghubungi layanan inferensi</td><td>Periksa koneksi internet. Deteksi AI butuh jaringan, sedangkan fitur lain tetap jalan tanpa jaringan.</td></tr>
+    <tr><td>Tidak ada objek terdeteksi</td><td>Turunkan ambang keyakinan, atau gambar memang tidak memuat polip.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="ekspor">13. Ekspor dataset</h2>
 
 <p>Buka <strong>Berkas, Ekspor dataset</strong> atau tekan <kbd>Ctrl</kbd> dan <kbd>E</kbd>. Pilih folder tujuan, format yang diinginkan, dan pembagian data.</p>
 
@@ -494,7 +571,7 @@
 
 <p>Setelah selesai, muncul ringkasan berisi jumlah gambar teranotasi, jumlah objek, jumlah berkas yang dibuat, dan rincian per kelas. Proses bisa dibatalkan di tengah jalan lewat dialog kemajuan.</p>
 
-<h2 id="format">13. Format berkas</h2>
+<h2 id="format">14. Format berkas</h2>
 
 <h3>Berkas proyek</h3>
 
@@ -536,7 +613,7 @@
 
 <p>Koordinat selalu dalam piksel gambar asli, tidak dinormalisasi. Kotak disimpan sebagai dua sudut berlawanan dengan <code>shape_type: "rectangle"</code>.</p>
 
-<h2 id="pintasan">14. Daftar pintasan</h2>
+<h2 id="pintasan">15. Daftar pintasan</h2>
 
 <table>
   <thead>
@@ -555,6 +632,7 @@
     <tr><td><kbd>Ctrl</kbd> dan <kbd>N</kbd></td><td>Proyek baru.</td></tr>
     <tr><td><kbd>Ctrl</kbd> dan <kbd>E</kbd></td><td>Ekspor dataset.</td></tr>
     <tr><td><kbd>Ctrl</kbd> dan <kbd>I</kbd></td><td>Impor mask menjadi poligon.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>, <kbd>Shift</kbd>, dan <kbd>A</kbd></td><td>Deteksi objek pada gambar ini dengan AI.</td></tr>
     <tr><td><kbd>Ctrl</kbd> dan <kbd>R</kbd></td><td>Ringkasan proyek.</td></tr>
     <tr><td><kbd>F</kbd>, <kbd>Ctrl</kbd> dan <kbd>0</kbd></td><td>Sesuaikan layar, ukuran asli.</td></tr>
     <tr><td><kbd>Ctrl</kbd> dan <kbd>+</kbd>, <kbd>Ctrl</kbd> dan <kbd>-</kbd></td><td>Perbesar, perkecil.</td></tr>
@@ -564,7 +642,7 @@
   </tbody>
 </table>
 
-<h2 id="masalah">15. Kalau ada masalah</h2>
+<h2 id="masalah">16. Kalau ada masalah</h2>
 
 <h3>Folder gambar masih kosong</h3>
 <p>Aplikasi menampilkan pesan ini saat folder proyek belum berisi berkas gambar. Tambahkan berkas JPG atau PNG, lalu buka proyeknya kembali. Kalau gambar Anda berada di subfolder, pindahkan dulu ke folder gambar yang tercatat di <code>project.json</code>.</p>
@@ -584,17 +662,18 @@
 <h3>Label objek tidak dikenal</h3>
 <p>Label lama yang tidak ada di daftar kelas tetap tersimpan dan tetap ikut diekspor. Untuk merapikannya, pilih objek tersebut lalu gunakan <strong>Sunting, Ganti label objek terpilih</strong>.</p>
 
-<h2 id="batasan">16. Batasan versi 0.1.0</h2>
+<h2 id="batasan">17. Batasan versi 0.1.0</h2>
 
 <ul>
   <li>Hanya citra diam. Video endoskopi dan navigasi per sekuens belum ada.</li>
-  <li>Tidak ada pra-label dari model. Anotasi dibuat manual, atau dimulai dari mask yang sudah ada lewat impor mask.</li>
+  <li>Deteksi AI berjalan per gambar, belum untuk seluruh proyek sekaligus.</li>
+  <li>Deteksi AI butuh koneksi internet dan memakai kuota akun Roboflow Anda. Fitur lain berjalan tanpa jaringan.</li>
   <li>Belum ada kolaborasi banyak anotator dan perbandingan antar-anotator.</li>
   <li>Belum ada ikon aplikasi. Berkas paket memakai ikon bawaan sistem.</li>
   <li>Build macOS hanya bisa dibuat di macOS. Skripnya sudah tersedia, tetapi belum dijalankan pada mesin Mac dalam pengembangan versi ini.</li>
 </ul>
 
-<h2 id="bangun">17. Membangun sendiri</h2>
+<h2 id="bangun">18. Membangun sendiri</h2>
 
 <p>PyInstaller tidak bisa membuat paket lintas sistem. Build Windows dijalankan di Windows, build macOS di macOS.</p>
 

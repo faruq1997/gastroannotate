@@ -3,10 +3,10 @@
 [![Lisensi: GPL v3](https://img.shields.io/badge/lisensi-GPLv3-0e6e5c)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0e6e5c)](pyproject.toml)
 [![PySide6](https://img.shields.io/badge/antarmuka-PySide6-0e6e5c)](https://doc.qt.io/qtforpython-6/)
-[![Tes](https://img.shields.io/badge/tes-52%20lulus-0e6e5c)](tests)
+[![Tes](https://img.shields.io/badge/tes-73%20lulus-0e6e5c)](tests)
 [![Versi 0.1.0](https://img.shields.io/badge/versi-0.1.0-0e6e5c)](docs/manual.html)
 
-Aplikasi desktop untuk melabeli citra endoskopi gastrointestinal: kotak untuk deteksi, poligon untuk segmentasi instance. Bagian dari **Solid Innovation Project**.
+Aplikasi desktop untuk melabeli citra endoskopi gastrointestinal: kotak untuk deteksi, poligon untuk segmentasi instance. Deteksi AI bisa dijalankan per gambar sebagai titik awal, hasilnya tetap dikoreksi manual. Bagian dari **Solid Innovation Project**.
 
 ![Tampilan tema gelap](dokumentasi/jendela-gelap.png)
 
@@ -59,12 +59,12 @@ PyInstaller tidak bisa membuat paket lintas sistem: build Windows dijalankan di 
 
 ## Status
 
-Versi 0.1.0, fokus pada gambar diam (JPG, PNG, BMP, TIFF, WEBP). Yang sudah bekerja: membuat dan mengubah objek, menyimpan otomatis, ekspor COCO, YOLO, dan mask PNG, impor mask menjadi poligon, serta dua tema tampilan.
+Versi 0.1.0, fokus pada gambar diam (JPG, PNG, BMP, TIFF, WEBP). Yang sudah bekerja: membuat dan mengubah objek, menyimpan otomatis, ekspor COCO, YOLO, dan mask PNG, impor mask menjadi poligon, deteksi AI per gambar lewat Roboflow, serta dua tema tampilan.
 
 Yang belum ada dan sengaja ditunda:
 
 - Video endoskopi dan navigasi per sekuens
-- Pra-label dari model (YOLO, MedSAM) sebagai titik awal anotasi
+- Deteksi AI untuk seluruh proyek sekaligus, dan pelabelan otomatis tanpa koreksi
 - Kolaborasi banyak anotator dan perbandingan antar-anotator
 - Pemrosesan batch di luar impor mask
 
@@ -159,6 +159,7 @@ Koordinat selalu dalam piksel gambar asli, tidak ternormalisasi. Kotak disimpan 
 | `A` / `D` | Gambar sebelumnya / berikutnya |
 | `Delete` | Hapus objek terpilih |
 | `Ctrl+Shift+Delete` | Hapus semua objek di gambar ini |
+| `Ctrl+Shift+A` | Deteksi objek pada gambar ini dengan AI |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Urungkan / ulangi |
 | `Ctrl+S` | Simpan sekarang |
 | Roda mouse | Zoom di posisi kursor |
@@ -195,6 +196,44 @@ Mask biner yang sudah ada (misalnya dari Kvasir-SEG) bisa langsung diubah menjad
 3. Pilih kelas tujuan, atur toleransi penyederhanaan dan luas minimum kontur.
 
 Kontur diambil dengan `findContours`, disederhanakan dengan `approxPolyDP`, lalu disimpan sebagai poligon. Nyalakan **Balik warna mask** bila objek berwarna gelap di atas latar terang.
+
+## Deteksi AI per gambar
+
+Deteksi AI memanggil model Roboflow untuk gambar yang sedang dibuka, lalu menambahkan hasilnya sebagai objek yang tinggal dikoreksi. Ini bukan pengganti anotasi manual, hanya mempercepat langkah pertama.
+
+![Hasil deteksi AI](dokumentasi/ai-deteksi.png)
+
+Data pada tangkapan layar di atas sintetis, bukan citra klinis.
+
+### Mengisi API key
+
+API key disimpan di setelan aplikasi pada komputer Anda, bukan di dalam kode dan bukan di dalam folder proyek. Berkas proyek yang Anda bagikan tidak pernah memuat kunci Anda.
+
+1. Buka **Alat, Pengaturan AI**.
+2. Tempel API key Roboflow.
+3. Periksa alamat layanan dan ID model. Bawaannya `https://serverless.roboflow.com` dan `kvasir-seg-d0wwf/1`.
+4. Atur ambang keyakinan (bawaan 0,40) dan batas tumpang tindih (bawaan 0,30).
+
+Setelan disimpan lewat QSettings dalam berkas INI di folder konfigurasi pengguna, sama seperti tema aplikasi. Tidak ada kunci yang ditulis ke repo.
+
+### Menjalankan deteksi
+
+1. Buka gambar yang ingin dideteksi.
+2. Tekan `Ctrl+Shift+A`, atau pilih **Alat, Deteksi polip dengan AI**.
+3. Periksa ringkasan yang muncul, lalu koreksi objek hasilnya di kanvas.
+
+Seluruh hasil satu kali deteksi masuk sebagai satu langkah riwayat, jadi satu kali `Ctrl+Z` membatalkan semuanya sekaligus.
+
+### Bentuk objek mengikuti model
+
+| Balasan model | Disimpan sebagai |
+|---|---|
+| Ada titik tepi objek (`points`) | Poligon |
+| Hanya kotak (`x`, `y`, `width`, `height`) | Kotak |
+
+Model bawaan `kvasir-seg-d0wwf/1` dilatih sebagai pendeteksi objek (YOLOv8n), walaupun namanya memuat kata seg. Model itu mengembalikan kotak, bukan tepi polip, dan label kelasnya berupa nomor `0` yang dipetakan aplikasi ke kelas proyek pertama. Untuk poligon, ganti ID model di pengaturan dengan model segmentasi.
+
+Deteksi AI butuh koneksi internet dan memakai kuota akun Roboflow Anda. Fitur lain berjalan tanpa jaringan.
 
 ## Membangun paket portabel
 
@@ -248,18 +287,20 @@ src/gastroannotate/
     maskio.py            rasterisasi objek menjadi mask
     exporter.py          COCO, YOLO, mask PNG, manifest
     importer.py          mask ke poligon, JSON LabelMe
+    ai.py                panggilan inferensi Roboflow, tanpa API key di kode
   ui/
     mainwindow.py        jendela utama dan alur kerja
     canvas.py            kanvas, zoom, geser, draft bentuk
     items.py             item objek dan titik sudut
     tools.py             alat pilih, kotak, poligon
     panels.py            panel gambar, kelas, objek
-    dialogs.py           dialog proyek, kelas, ekspor, impor
+    dialogs.py           dialog proyek, kelas, ekspor, impor, setelan AI
     theme.py             dua palet warna dan stylesheet
-tests/                   pengujian data, ekspor, impor, dan antarmuka
+tests/                   pengujian data, ekspor, impor, AI, dan antarmuka
 packaging/               spec PyInstaller dan skrip build
 docs/manual.html         buku manual lengkap dalam bahasa Indonesia
 tools/preview_ui.py      pratinjau antarmuka
+tools/preview_ai.py      pratinjau hasil deteksi AI
 tools/check_manual.py    pemeriksaan tautan dan gambar manual
 .github/workflows/       tes dan build otomatis di Windows dan macOS
 ```
@@ -268,7 +309,9 @@ tools/check_manual.py    pemeriksaan tautan dan gambar manual
 
 Setiap keputusan visual harus bisa dijelaskan dalam satu baris. Tema gelap menjadi bawaan karena mata memeriksa tepi objek lebih lama di latar gelap, dan tema terang tersedia untuk ruangan terang. Aksen teal dipakai karena citra endoskopi didominasi merah dan merah muda, sehingga teal tetap terbaca di atas jaringan. Aksen hanya muncul pada alat aktif, aksi utama, dan fokus keyboard. Tidak ada animasi dekoratif, gradien, atau bayangan, karena semuanya bersaing dengan bentuk objek yang sedang dinilai.
 
-Tema dan ukuran jendela disimpan lewat QSettings dalam berkas INI di folder konfigurasi pengguna. Folder proyek tetap mandiri: tidak ada data aplikasi yang ditulis ke dalamnya selain `project.json` dan anotasi.
+Tema dan ukuran jendela disimpan lewat QSettings dalam berkas INI di folder konfigurasi pengguna. Folder proyek tetap mandiri: tidak ada data aplikasi yang ditulis ke dalamnya selain `project.json` dan anotasi. API key Roboflow juga disimpan di sana, bukan di kode, sehingga repo ini aman dibagikan dan tidak memuat kuota siapa pun.
+
+Panggilan inferensi memakai `urllib` bawaan Python, tanpa pustaka tambahan. Cara pengiriman kunci berbeda antar server Roboflow: sebagian menerima header `API-Key`, sebagian hanya menerima header `Authorization` atau parameter query `api_key`. Kunci dicoba lewat header lebih dulu, lalu diulang lewat query bila layanan menjawab 401, dan pesan galatnya diterjemahkan menjadi kalimat yang bisa ditindaklanjuti.
 
 ## Pemeriksaan tambahan
 
