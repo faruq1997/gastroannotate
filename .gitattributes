@@ -1,0 +1,13 @@
+# Normalisasi akhir baris: berkas teks disimpan LF agar konsisten di Windows dan macOS.
+* text=auto eol=lf
+
+# Berkas Windows wajib CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Berkas yang tidak boleh diubah akhir barisnya.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.zip binary

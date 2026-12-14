@@ -1,0 +1,216 @@
+# GastroAnnotate
+
+Aplikasi desktop untuk melabeli citra endoskopi gastrointestinal: kotak untuk deteksi, poligon untuk segmentasi instance. Bagian dari **Solid Innovation Project**.
+
+![Tampilan tema gelap](dokumentasi/jendela-gelap.png)
+
+Tampilan di atas memakai dataset uji sintetis, bukan citra klinis. [Versi tema terang](dokumentasi/jendela-terang.png).
+
+## Status
+
+Versi 0.1.0, fokus pada gambar diam (JPG, PNG, BMP, TIFF, WEBP). Yang sudah bekerja: membuat dan mengubah objek, menyimpan otomatis, ekspor COCO, YOLO, dan mask PNG, impor mask menjadi poligon, serta dua tema tampilan.
+
+Yang belum ada dan sengaja ditunda:
+
+- Video endoskopi dan navigasi per sekuens
+- Pra-label dari model (YOLO, MedSAM) sebagai titik awal anotasi
+- Kolaborasi banyak anotator dan perbandingan antar-anotator
+- Pemrosesan batch di luar impor mask
+
+## Kebutuhan
+
+- Python 3.10 atau lebih baru untuk menjalankan dari sumber
+- Windows 10/11 atau macOS 11 atau lebih baru untuk versi paket
+- Untuk pelatihan model di luar aplikasi: format ekspor sudah cocok dengan Ultralytics dan pycocotools
+
+## Menjalankan dari sumber
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m gastroannotate
+```
+
+macOS:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/python -m gastroannotate
+```
+
+Folder proyek bisa langsung dibuka lewat argumen:
+
+```bash
+.venv/bin/python -m gastroannotate "/jalur/ke/proyek"
+```
+
+## Struktur proyek
+
+```
+proyek/
+  project.json
+  images/            gambar asli, tidak pernah diubah aplikasi
+  annotations/       satu berkas JSON per gambar
+```
+
+`project.json` boleh disunting manual. Kunci yang tidak dikenal dipertahankan saat aplikasi menyimpan ulang.
+
+| Kunci | Isi |
+|---|---|
+| `nama_proyek` | Nama yang muncul di judul jendela |
+| `folder_gambar` | `images`, atau `.` bila gambar berada langsung di akar proyek |
+| `folder_anotasi` | Biasanya `annotations` |
+| `kelas` | Daftar kelas: `nama`, `warna`, `instance` |
+| `versi_format` | Versi format berkas proyek |
+
+## Format anotasi
+
+Setiap gambar punya satu berkas JSON dengan struktur yang sama seperti LabelMe, ditambah satu kunci milik aplikasi. Artinya berkasnya masih bisa dibuka di LabelMe, dan anotasi LabelMe yang lama bisa dibaca.
+
+```json
+{
+  "version": "5.2.1",
+  "shapes": [
+    {
+      "label": "polyp",
+      "points": [[120.0, 88.0], [260.0, 90.0], [250.0, 210.0]],
+      "shape_type": "polygon",
+      "group_id": null,
+      "flags": {}
+    }
+  ],
+  "imagePath": "frame_001.png",
+  "imageHeight": 540,
+  "imageWidth": 720,
+  "gastroannotate": { "format": 1, "app": "GastroAnnotate" }
+}
+```
+
+Koordinat selalu dalam piksel gambar asli, tidak ternormalisasi. Kotak disimpan sebagai dua sudut berlawanan dengan `shape_type: "rectangle"`.
+
+## Alur kerja
+
+1. **Proyek baru**, pilih folder yang berisi gambar, atau **Buka proyek** untuk folder yang sudah punya `project.json`.
+2. Pilih kelas di panel kanan, atau tekan `1` sampai `9`.
+3. Tekan `R` lalu tarik untuk kotak, atau `P` lalu klik titik demi titik untuk poligon.
+4. Anotasi tersimpan otomatis 0,7 detik setelah perubahan terakhir. `Ctrl+S` menyimpan segera.
+5. **Ekspor dataset** (`Ctrl+E`) menulis semua format yang dibutuhkan pelatihan.
+
+## Pintasan
+
+| Tombol | Fungsi |
+|---|---|
+| `V` / `R` / `P` | Alat pilih, kotak, poligon |
+| `1` sampai `9` | Pindah kelas aktif |
+| `A` / `D` | Gambar sebelumnya / berikutnya |
+| `Delete` | Hapus objek terpilih |
+| `Ctrl+Shift+Delete` | Hapus semua objek di gambar ini |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Urungkan / ulangi |
+| `Ctrl+S` | Simpan sekarang |
+| Roda mouse | Zoom di posisi kursor |
+| `Space` atau tombol tengah | Geser kanvas |
+| `F` / `Ctrl+0` | Sesuaikan layar / ukuran asli |
+| `Esc` | Batalkan gambar yang sedang dibuat |
+
+## Ekspor
+
+Semua hasil masuk ke folder tujuan sesuai pilihan di dialog ekspor.
+
+| Format | Lokasi | Isi |
+|---|---|---|
+| COCO | `coco/annotations.json` | Kotak dan poligon segmentasi, satu berkas |
+| YOLO deteksi | `yolo_deteksi/` | `images/`, `labels/` berisi lima kolom, `data.yaml` |
+| YOLO segmentasi | `yolo_segmentasi/` | `images/`, `labels/` berisi koordinat poligon, `data.yaml` |
+| Mask PNG | `mask_semantik/`, `mask_instance/` | Indeks kelas dan ID objek per piksel |
+| Manifest | `manifest.csv` | Jumlah objek per gambar dan per kelas |
+| Pembagian data | `pembagian/train.txt` dan seterusnya | Daftar nama berkas per bagian |
+
+Catatan penting:
+
+- Hanya gambar yang sudah punya berkas anotasi yang diekspor. Gambar tanpa berkas anotasi berarti belum diperiksa, bukan berarti tidak ada objek.
+- Ekspor YOLO menyalin gambar ke folder `images/` supaya strukturnya sesuai kebutuhan Ultralytics. Bila memilih deteksi dan segmentasi sekaligus, gambar tersalin dua kali.
+- Berkas `data.yaml` memakai `path: .`, jadi folder hasil ekspor bisa dipindahkan tanpa menyunting YAML. Bila tidak ada pembagian validasi, `val` memakai `train` dan hal itu ditulis sebagai komentar di berkasnya.
+- Pembagian data memisahkan gambar yang berisi objek dan yang kosong, lalu mengacaknya dengan benih tetap.
+
+## Impor mask menjadi poligon
+
+Mask biner yang sudah ada (misalnya dari Kvasir-SEG) bisa langsung diubah menjadi poligon yang tinggal dikoreksi:
+
+1. **Berkas, Impor mask sebagai poligon** (`Ctrl+I`).
+2. Pilih folder mask. Nama berkas mask harus sama dengan nama gambar.
+3. Pilih kelas tujuan, atur toleransi penyederhanaan dan luas minimum kontur.
+
+Kontur diambil dengan `findContours`, disederhanakan dengan `approxPolyDP`, lalu disimpan sebagai poligon. Nyalakan **Balik warna mask** bila objek berwarna gelap di atas latar terang.
+
+## Membuat aplikasi portable
+
+PyInstaller tidak bisa membuat paket lintas sistem. Build Windows harus dijalankan di Windows, build macOS di macOS. Hasilnya folder mandiri yang tidak butuh Python terpasang.
+
+Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
+```
+
+Hasil: `dist\GastroAnnotate\` dan `dist\GastroAnnotate-windows.zip`. Folder sekitar 193 MB dan arsip sekitar 72 MB, karena Qt dan OpenCV ikut dibawa. Berkas yang tidak dipakai (videoio OpenCV, QtQuick, QtQml, QtPdf, opengl32sw, terjemahan Qt) dibuang lewat daftar di berkas spec. [Tampilan aplikasi hasil build](dokumentasi/aplikasi-portable.png).
+
+macOS:
+
+```bash
+bash packaging/build_macos.sh
+```
+
+Hasil: `dist/GastroAnnotate.app` dan `dist/GastroAnnotate-macos.dmg`, ditandatangani ad-hoc. Untuk dibagikan ke mesin lain tanpa peringatan Gatekeeper, gunakan sertifikat Apple dan notarization.
+
+Untuk dua sistem sekaligus, jalankan kedua perintah di GitHub Actions dengan matriks `windows-latest` dan `macos-latest`.
+
+## Pengujian
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+Pratinjau antarmuka dengan dataset sintetis, menghasilkan tangkapan layar di `build/pratinjau/`. Perintah ini butuh sesi grafis dan tidak berjalan di mode offscreen.
+
+```bash
+.venv/bin/python tools/preview_ui.py
+```
+
+## Struktur kode
+
+```
+src/gastroannotate/
+  app.py                 titik masuk aplikasi
+  brand.py               nama dan versi
+  core/
+    annotation.py        model objek, baca dan tulis JSON
+    project.py           folder proyek, kelas, statistik
+    history.py           urungkan dan ulangi
+    maskio.py            rasterisasi objek menjadi mask
+    exporter.py          COCO, YOLO, mask PNG, manifest
+    importer.py          mask ke poligon, JSON LabelMe
+  ui/
+    mainwindow.py        jendela utama dan alur kerja
+    canvas.py            kanvas, zoom, geser, draft bentuk
+    items.py             item objek dan titik sudut
+    tools.py             alat pilih, kotak, poligon
+    panels.py            panel gambar, kelas, objek
+    dialogs.py           dialog proyek, kelas, ekspor, impor
+    theme.py             dua palet warna dan stylesheet
+tests/                   pengujian data, ekspor, impor, dan antarmuka
+packaging/               spec PyInstaller dan skrip build
+tools/preview_ui.py      pratinjau antarmuka
+```
+
+## Catatan desain
+
+Aksen teal dipakai karena citra endoskopi didominasi merah dan merah muda, sehingga teal tetap terbaca di atas jaringan. Aksen hanya muncul pada alat aktif, aksi utama, dan fokus keyboard. Tema gelap menjadi bawaan karena aplikasi ini dipakai untuk memeriksa detail citra dalam waktu lama, dan tema terang tersedia untuk ruangan terang.
+
+Tema dan ukuran jendela disimpan lewat QSettings dalam berkas INI di folder konfigurasi pengguna. Folder proyek tetap mandiri: tidak ada data aplikasi yang ditulis ke dalamnya selain `project.json` dan anotasi.
+
+---
+
+Bagian dari **Solid Innovation Project**.
