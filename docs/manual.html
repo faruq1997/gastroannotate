@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buku manual GastroAnnotate 0.1.0</title>
+<style>
+  :root {
+    --kertas: #ffffff;
+    --latar: #f4f6f5;
+    --tinta: #16201d;
+    --tinta-lemah: #52635d;
+    --garis: #ccd6d2;
+    --aksen: #0e6e5c;
+    --aksen-lembut: #deede8;
+    --bahaya: #a8322a;
+    --kode: #f0f3f2;
+    --radius: 6px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--latar);
+    color: var(--tinta);
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .tata-letak {
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr);
+    gap: 0;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  nav {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100vh;
+    overflow-y: auto;
+    padding: 28px 20px 40px 24px;
+    font-size: 14px;
+    border-right: 1px solid var(--garis);
+  }
+
+  nav p.judul-nav {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tinta-lemah);
+  }
+
+  nav ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: bagian;
+  }
+
+  nav li {
+    counter-increment: bagian;
+    list-style: none;
+  }
+
+  nav a {
+    display: block;
+    padding: 5px 8px;
+    border-radius: 4px;
+    color: var(--tinta);
+    text-decoration: none;
+  }
+
+  nav a::before {
+    content: counter(bagian) ". ";
+    color: var(--tinta-lemah);
+  }
+
+  nav a:hover { background: var(--aksen-lembut); }
+  nav a:focus-visible { outline: 2px solid var(--aksen); outline-offset: 1px; }
+
+  main {
+    background: var(--kertas);
+    padding: 40px 48px 72px;
+    border-left: 1px solid var(--garis);
+    min-width: 0;
+  }
+
+  header.kepala {
+    border-bottom: 1px solid var(--garis);
+    padding-bottom: 22px;
+    margin-bottom: 30px;
+  }
+
+  header.kepala h1 {
+    margin: 0 0 6px;
+    font-size: 30px;
+    line-height: 1.2;
+    font-weight: 600;
+  }
+
+  header.kepala p { margin: 0; color: var(--tinta-lemah); }
+
+  h2 {
+    margin: 44px 0 12px;
+    font-size: 22px;
+    font-weight: 600;
+    scroll-margin-top: 16px;
+  }
+
+  h3 {
+    margin: 26px 0 8px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  p, ul, ol, table { margin: 0 0 14px; }
+  li { margin-bottom: 5px; }
+
+  a { color: var(--aksen); }
+  a:focus-visible { outline: 2px solid var(--aksen); outline-offset: 2px; }
+
+  code {
+    background: var(--kode);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+    font-size: 0.9em;
+  }
+
+  pre {
+    background: var(--kode);
+    border: 1px solid var(--garis);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    overflow-x: auto;
+    margin: 0 0 16px;
+  }
+
+  pre code { background: none; padding: 0; font-size: 0.88em; }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 15px;
+  }
+
+  th, td {
+    border: 1px solid var(--garis);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th { background: var(--aksen-lembut); font-weight: 600; }
+
+  figure {
+    margin: 0 0 20px;
+    border: 1px solid var(--garis);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  figure img { display: block; width: 100%; height: auto; }
+
+  figcaption {
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--tinta-lemah);
+    border-top: 1px solid var(--garis);
+    background: #fafcfb;
+  }
+
+  .catatan {
+    border-left: 3px solid var(--aksen);
+    background: var(--aksen-lembut);
+    padding: 10px 14px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin: 0 0 16px;
+  }
+
+  .peringatan {
+    border-left: 3px solid var(--bahaya);
+    background: #f7e9e7;
+    padding: 10px 14px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin: 0 0 16px;
+  }
+
+  .catatan p:last-child,
+  .peringatan p:last-child { margin-bottom: 0; }
+
+  kbd {
+    border: 1px solid var(--garis);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-family: inherit;
+    font-size: 0.86em;
+    background: #fbfcfc;
+  }
+
+  .tanpa-gambar {
+    display: block;
+    padding: 18px;
+    background: #fafcfb;
+    color: var(--tinta-lemah);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 18px;
+    border-top: 1px solid var(--garis);
+    font-size: 13px;
+    color: var(--tinta-lemah);
+  }
+
+  @media (max-width: 900px) {
+    .tata-letak { grid-template-columns: 1fr; }
+    nav {
+      position: static;
+      max-height: none;
+      border-right: none;
+      border-bottom: 1px solid var(--garis);
+      padding: 20px 24px;
+    }
+    main { padding: 28px 22px 56px; border-left: none; }
+    header.kepala h1 { font-size: 24px; }
+  }
+
+  @media print {
+    body { background: #ffffff; font-size: 11pt; }
+    .tata-letak { display: block; max-width: none; }
+    nav { display: none; }
+    main { border: none; padding: 0; }
+    h2 { page-break-after: avoid; }
+    figure, table, pre { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="tata-letak">
+
+<nav aria-label="Daftar isi">
+  <p class="judul-nav">Daftar isi</p>
+  <ol>
+    <li><a href="#tentang">Tentang aplikasi ini</a></li>
+    <li><a href="#pasang">Memasang dan menjalankan</a></li>
+    <li><a href="#proyek">Membuat dan membuka proyek</a></li>
+    <li><a href="#kelas">Mengelola kelas objek</a></li>
+    <li><a href="#kanvas">Mengenal kanvas</a></li>
+    <li><a href="#kotak">Membuat kotak</a></li>
+    <li><a href="#poligon">Membuat poligon</a></li>
+    <li><a href="#ubah">Mengubah dan menghapus objek</a></li>
+    <li><a href="#simpan">Penyimpanan otomatis</a></li>
+    <li><a href="#navigasi">Berpindah gambar</a></li>
+    <li><a href="#impor">Impor mask menjadi poligon</a></li>
+    <li><a href="#ekspor">Ekspor dataset</a></li>
+    <li><a href="#format">Format berkas</a></li>
+    <li><a href="#pintasan">Daftar pintasan</a></li>
+    <li><a href="#masalah">Kalau ada masalah</a></li>
+    <li><a href="#batasan">Batasan versi 0.1.0</a></li>
+    <li><a href="#bangun">Membangun sendiri</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="kepala">
+  <h1>GastroAnnotate 0.1.0</h1>
+  <p>Buku manual pelabelan citra endoskopi gastrointestinal. Bagian dari Solid Innovation Project.</p>
+</header>
+
+<h2 id="tentang">1. Tentang aplikasi ini</h2>
+
+<p>GastroAnnotate adalah aplikasi desktop untuk menandai objek pada citra endoskopi gastrointestinal. Ada dua bentuk objek yang bisa dibuat: <strong>kotak</strong> untuk pelatihan deteksi, dan <strong>poligon</strong> untuk pelatihan segmentasi instance. Hasilnya bisa langsung diekspor ke format yang dipakai pelatihan model: COCO, YOLO deteksi, YOLO segmentasi, dan mask PNG.</p>
+
+<p>Aplikasi berjalan tanpa server dan tanpa database. Semua data disimpan di dalam folder proyek yang Anda tentukan, sehingga folder itu bisa disalin ke komputer lain atau ke penyimpanan eksternal tanpa langkah tambahan.</p>
+
+<figure>
+  <img src="../dokumentasi/jendela-gelap.png" alt="Jendela GastroAnnotate dengan tema gelap: panel gambar di kiri, kanvas anotasi di tengah, panel kelas dan objek di kanan.">
+  <figcaption>Tampilan kerja dengan tema gelap. Tangkapan layar ini memakai data uji sintetis, bukan citra klinis.</figcaption>
+</figure>
+
+<h2 id="pasang">2. Memasang dan menjalankan</h2>
+
+<h3>Dari paket siap pakai</h3>
+
+<p>Versi Windows dibagikan sebagai arsip <code>GastroAnnotate-windows.zip</code>, versi macOS sebagai <code>GastroAnnotate-macos.dmg</code>. Keduanya sudah membawa Python dan semua pustaka yang dibutuhkan.</p>
+
+<ol>
+  <li>Ekstrak arsip Windows ke folder yang Anda ingat, misalnya <code>D:\Aplikasi\GastroAnnotate</code>. Jangan dijalankan langsung dari dalam berkas zip.</li>
+  <li>Jalankan <code>GastroAnnotate.exe</code> di dalam folder itu. Di macOS, buka berkas dmg lalu seret aplikasi ke folder Applications.</li>
+  <li>Pada macOS, klik kanan lalu <strong>Open</strong> saat pertama kali dijalankan. Bundelnya hanya ditandatangani ad-hoc, jadi Gatekeeper akan memperingatkan pada pembukaan pertama.</li>
+</ol>
+
+<p>Folder proyek bisa langsung dibuka lewat argumen, tanpa klik apa pun:</p>
+
+<pre><code>GastroAnnotate.exe "D:\Data\Kvasir-SEG"</code></pre>
+
+<h3>Dari kode sumber</h3>
+
+<p>Dibutuhkan Python 3.10 atau lebih baru.</p>
+
+<pre><code>python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m gastroannotate</code></pre>
+
+<p>Di macOS atau Linux, ganti baris kedua dan ketiga dengan <code>.venv/bin/python -m pip install -e .</code> lalu <code>.venv/bin/python -m gastroannotate</code>.</p>
+
+<h2 id="proyek">3. Membuat dan membuka proyek</h2>
+
+<p>Saat pertama dibuka, aplikasi menampilkan layar sambutan dengan dua pilihan: <strong>Buka proyek</strong> untuk folder yang sudah punya <code>project.json</code>, dan <strong>Proyek baru</strong> untuk folder yang berisi gambar. Kalau Anda pernah membuka proyek, tombol ketiga muncul untuk melanjutkannya.</p>
+
+<p>Struktur folder proyek setelah dibuat:</p>
+
+<pre><code>proyek/
+  project.json
+  images/          gambar asli, tidak pernah diubah aplikasi
+  annotations/     satu berkas JSON per gambar</code></pre>
+
+<p>Kalau gambar Anda sudah berserakan langsung di folder proyek, aplikasi memakai folder itu sebagai folder gambar dan tidak memindahkan berkas apa pun.</p>
+
+<div class="catatan">
+  <p>Folder <code>images/</code> boleh berisi campuran JPG, PNG, BMP, TIFF, dan WEBP. Urutan gambar mengikuti urutan alami nama berkas, jadi <code>gambar_2</code> muncul sebelum <code>gambar_10</code>.</p>
+</div>
+
+<h2 id="kelas">4. Mengelola kelas objek</h2>
+
+<p>Kelas adalah label yang menempel pada setiap objek. Proyek baru dimulai dengan satu kelas, <code>polyp</code>, karena dataset Kvasir-SEG hanya berisi polip. Tambahkan kelas lain lewat tombol <strong>Tambah</strong> di panel Kelas objek.</p>
+
+<table>
+  <thead>
+    <tr><th>Tombol</th><th>Fungsi</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Tambah</td><td>Membuat kelas baru: nama, warna, dan pilihan instance.</td></tr>
+    <tr><td>Ubah</td><td>Mengganti nama atau warna kelas yang sedang dipilih. Klik ganda pada baris kelas juga membuka dialog ini.</td></tr>
+    <tr><td>Hapus</td><td>Menghapus kelas dari daftar. Kelas terakhir tidak bisa dihapus.</td></tr>
+  </tbody>
+</table>
+
+<p>Warna kelas dipakai untuk menggambar objek di kanvas dan di daftar objek, jadi warna adalah pembeda visual, bukan hiasan. Setiap kelas punya nomor urut yang sama dengan pintasan pindah kelas: kelas pertama dengan <kbd>1</kbd>, kelas kedua dengan <kbd>2</kbd>, dan seterusnya sampai <kbd>9</kbd>.</p>
+
+<p>Pilihan <strong>instance</strong> menandai apakah kelas itu dihitung sebagai objek terpisah. Untuk kelas yang menutupi area luas, misalnya lumen, matikan pilihan ini.</p>
+
+<div class="catatan">
+  <p>Kalau nama kelas diganti sementara sudah ada objek yang memakai nama lama, aplikasi menawarkan untuk mengganti label objek tersebut. Kalau Anda memilih untuk membiarkannya, objek tetap tersimpan dengan label lama dan bisa diganti nanti lewat menu <strong>Sunting, Ganti label objek terpilih</strong>.</p>
+</div>
+
+<h2 id="kanvas">5. Mengenal kanvas</h2>
+
+<p>Kanvas di tengah menampilkan gambar yang sedang dibuka. Di bawah kanvas ada baris status dengan empat keterangan: posisi kursor dalam piksel, jumlah objek pada gambar ini, tingkat zoom, dan status penyimpanan.</p>
+
+<table>
+  <thead>
+    <tr><th>Perbuatan</th><th>Hasil</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Roda mouse</td><td>Zoom di posisi kursor.</td></tr>
+    <tr><td>Tahan <kbd>Space</kbd> lalu tarik</td><td>Menggeser tampilan. Bisa juga dengan tombol tengah mouse.</td></tr>
+    <tr><td><kbd>F</kbd></td><td>Menyamakan gambar dengan ukuran jendela.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>0</kbd></td><td>Kembali ke ukuran asli, satu piksel layar untuk satu piksel gambar.</td></tr>
+  </tbody>
+</table>
+
+<p>Zoom dibatasi antara 4 persen dan 1600 persen. Ketebalan garis objek dan ukuran titik sudut tetap sama di layar pada setiap tingkat zoom, sehingga objek kecil tetap bisa dipilih.</p>
+
+<h2 id="kotak">6. Membuat kotak</h2>
+
+<ol>
+  <li>Pilih kelas yang diinginkan di panel kanan, atau tekan angka kelasnya.</li>
+  <li>Tekan <kbd>R</kbd> atau klik tombol <strong>Kotak</strong> di bilah alat.</li>
+  <li>Tarik dari satu sudut ke sudut berlawanan di atas gambar, lalu lepas tombol mouse.</li>
+</ol>
+
+<p>Kotak disimpan sebagai dua sudut berlawanan dengan tipe <code>rectangle</code>. Kotak yang terlalu kecil, kurang dari satu piksel persegi, otomatis dibuang. Tekan <kbd>Esc</kbd> saat menarik untuk membatalkan.</p>
+
+<h2 id="poligon">7. Membuat poligon</h2>
+
+<ol>
+  <li>Pilih kelas, lalu tekan <kbd>P</kbd> atau klik tombol <strong>Poligon</strong>.</li>
+  <li>Klik titik demi titik mengikuti tepi objek. Titik pertama ditandai lingkaran penuh.</li>
+  <li>Tutup poligon dengan salah satu cara: klik titik pertama, tekan <kbd>Enter</kbd>, atau klik ganda.</li>
+</ol>
+
+<p>Selama poligon belum ditutup, <kbd>Backspace</kbd> menghapus titik terakhir dan <kbd>Esc</kbd> membatalkan semuanya. Poligon dengan kurang dari tiga titik tidak disimpan.</p>
+
+<div class="catatan">
+  <p>Untuk objek bulat seperti polip, 12 sampai 20 titik biasanya cukup. Titik yang berlebih membuat berkas anotasi lebih besar tanpa menambah ketepatan, sedangkan titik yang terlalu sedikit membuat tepi objek terpotong.</p>
+</div>
+
+<h2 id="ubah">8. Mengubah dan menghapus objek</h2>
+
+<p>Dengan alat <strong>Pilih</strong> (<kbd>V</kbd>), objek bisa dipilih dari kanvas atau dari daftar di panel Objek pada gambar ini. Daftar itu menampilkan label, bentuk, dan luas objek dalam piksel persegi.</p>
+
+<table>
+  <thead>
+    <tr><th>Perbuatan</th><th>Hasil</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Klik objek</td><td>Memilih objek. Tahan <kbd>Shift</kbd> untuk memilih beberapa objek.</td></tr>
+    <tr><td>Tarik bagian dalam objek</td><td>Memindahkan objek.</td></tr>
+    <tr><td>Tarik titik sudut</td><td>Mengubah bentuk. Kotak punya empat titik sudut, poligon punya satu titik per sudut.</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Menghapus objek terpilih.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>, <kbd>Shift</kbd>, <kbd>Delete</kbd></td><td>Menghapus semua objek pada gambar ini, setelah konfirmasi.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>Z</kbd></td><td>Mengurungkan langkah terakhir.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>, <kbd>Shift</kbd>, <kbd>Z</kbd></td><td>Mengulangi langkah yang diurungkan.</td></tr>
+  </tbody>
+</table>
+
+<p>Riwayat urungkan menyimpan sampai 200 langkah terakhir untuk gambar yang sedang dibuka. Riwayat dikosongkan saat Anda berpindah gambar, karena setiap gambar punya riwayat sendiri.</p>
+
+<h2 id="simpan">9. Penyimpanan otomatis</h2>
+
+<p>Anotasi tersimpan sendiri 0,7 detik setelah perubahan terakhir. Status di baris bawah menunjukkan <em>Belum tersimpan</em> atau <em>Tersimpan</em>. <kbd>Ctrl</kbd> dan <kbd>S</kbd> memaksa penyimpanan segera, dan perpindahan gambar juga menyimpan gambar sebelumnya lebih dulu.</p>
+
+<p>Berkas ditulis dengan cara yang aman: isi baru ditulis ke berkas sementara di folder yang sama, baru setelah itu berkas asli diganti. Kalau proses mati di tengah penulisan, berkas anotasi lama tetap utuh.</p>
+
+<div class="peringatan">
+  <p>Kalau berkas anotasi tidak bisa dibaca, aplikasi menyalin berkas rusak itu ke nama berakhiran <code>.rusak.json</code>, lalu membuka gambar dengan anotasi kosong. Berkas lama tidak ditimpa sampai Anda menyimpan gambar tersebut.</p>
+</div>
+
+<h2 id="navigasi">10. Berpindah gambar</h2>
+
+<p>Klik gambar mana pun di panel kiri, atau gunakan <kbd>A</kbd> untuk gambar sebelumnya dan <kbd>D</kbd> untuk gambar berikutnya. Panel kiri menandai setiap gambar yang sudah punya berkas anotasi dengan jumlah objeknya, misalnya <code>frame_012.png · 3 objek</code> atau <code>frame_013.png · kosong</code>.</p>
+
+<p>Tanda <em>kosong</em> berarti gambar sudah diperiksa dan memang tidak ada objek. Gambar tanpa tanda berarti belum pernah diperiksa. Perbedaan ini penting, karena hanya gambar yang punya berkas anotasi yang ikut diekspor.</p>
+
+<h2 id="impor">11. Impor mask menjadi poligon</h2>
+
+<p>Kalau Anda sudah punya mask biner, misalnya dari Kvasir-SEG, mask itu bisa diubah menjadi poligon yang tinggal dikoreksi. Buka menu <strong>Berkas, Impor mask sebagai poligon</strong> atau tekan <kbd>Ctrl</kbd> dan <kbd>I</kbd>.</p>
+
+<ol>
+  <li>Pilih folder berisi berkas mask. Nama berkas mask harus sama dengan nama gambar, tanpa melihat ekstensinya.</li>
+  <li>Pilih kelas tujuan.</li>
+  <li>Atur dua angka: toleransi penyederhanaan dan luas minimum kontur.</li>
+  <li>Tentukan apakah objek yang sudah ada di gambar itu ditimpa atau ditambahkan.</li>
+</ol>
+
+<table>
+  <thead>
+    <tr><th>Pengaturan</th><th>Arti</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Toleransi penyederhanaan</td><td>Seberapa jauh tepi poligon boleh menyimpang dari mask asli. Nilai kecil mengikuti tepi mask dengan rapat dan menghasilkan banyak titik. Bawaannya 1,5 piksel.</td></tr>
+    <tr><td>Luas minimum kontur</td><td>Kontur yang lebih kecil dari nilai ini diabaikan. Berguna untuk membuang bintik kecil. Bawaannya 24 piksel persegi.</td></tr>
+    <tr><td>Balik warna mask</td><td>Nyalakan bila objek berwarna gelap di atas latar terang. Bawaannya objek dianggap terang.</td></tr>
+  </tbody>
+</table>
+
+<p>Mask yang ukurannya berbeda dari gambar dilewati dan dicatat di laporan akhir, bukan dipaksa menyesuaikan ukuran. Setelah impor selesai, muncul ringkasan berisi jumlah mask yang cocok, jumlah poligon yang dibuat, dan jumlah gambar tanpa mask.</p>
+
+<h2 id="ekspor">12. Ekspor dataset</h2>
+
+<p>Buka <strong>Berkas, Ekspor dataset</strong> atau tekan <kbd>Ctrl</kbd> dan <kbd>E</kbd>. Pilih folder tujuan, format yang diinginkan, dan pembagian data.</p>
+
+<table>
+  <thead>
+    <tr><th>Format</th><th>Lokasi hasil</th><th>Isi</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>COCO</td><td><code>coco/annotations.json</code></td><td>Kotak dan poligon segmentasi dalam satu berkas, lengkap dengan kategori.</td></tr>
+    <tr><td>YOLO deteksi</td><td><code>yolo_deteksi/</code></td><td>Folder <code>images/</code>, folder <code>labels/</code> berisi lima kolom per objek, dan <code>data.yaml</code>.</td></tr>
+    <tr><td>YOLO segmentasi</td><td><code>yolo_segmentasi/</code></td><td>Sama seperti deteksi, tetapi label berisi koordinat poligon.</td></tr>
+    <tr><td>Mask PNG</td><td><code>mask_semantik/</code>, <code>mask_instance/</code></td><td>Nilai indeks kelas per piksel, dan ID objek per piksel.</td></tr>
+    <tr><td>Manifest</td><td><code>manifest.csv</code></td><td>Ukuran gambar, jumlah objek, dan jumlah per kelas untuk setiap berkas.</td></tr>
+    <tr><td>Pembagian data</td><td><code>pembagian/train.txt</code> dan seterusnya</td><td>Daftar nama berkas untuk setiap bagian.</td></tr>
+  </tbody>
+</table>
+
+<p>Hal yang perlu diketahui sebelum mengekspor:</p>
+
+<ul>
+  <li>Hanya gambar yang sudah punya berkas anotasi yang diekspor. Gambar tanpa anotasi berarti belum diperiksa, bukan berarti tidak ada objek.</li>
+  <li>Ekspor YOLO menyalin gambar ke dalam folder hasil. Kalau Anda memilih deteksi dan segmentasi sekaligus, gambar tersalin dua kali, jadi sediakan ruang disk.</li>
+  <li>Berkas <code>data.yaml</code> memakai <code>path: .</code>, sehingga folder hasil ekspor bisa dipindahkan tanpa menyunting YAML.</li>
+  <li>Pembagian data memisahkan gambar berisi objek dari gambar kosong, lalu mengacaknya dengan benih tetap. Hasil pembagian selalu sama untuk proyek yang sama.</li>
+  <li>Label di luar daftar kelas tetap ikut diekspor dan dicatat di laporan, supaya tidak ada objek yang hilang diam-diam.</li>
+</ul>
+
+<p>Setelah selesai, muncul ringkasan berisi jumlah gambar teranotasi, jumlah objek, jumlah berkas yang dibuat, dan rincian per kelas. Proses bisa dibatalkan di tengah jalan lewat dialog kemajuan.</p>
+
+<h2 id="format">13. Format berkas</h2>
+
+<h3>Berkas proyek</h3>
+
+<p><code>project.json</code> boleh disunting manual. Kunci yang tidak dikenal dipertahankan saat aplikasi menyimpan ulang.</p>
+
+<table>
+  <thead>
+    <tr><th>Kunci</th><th>Isi</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>nama_proyek</code></td><td>Nama yang muncul di judul jendela.</td></tr>
+    <tr><td><code>folder_gambar</code></td><td><code>images</code>, atau <code>.</code> bila gambar berada langsung di akar proyek.</td></tr>
+    <tr><td><code>folder_anotasi</code></td><td>Biasanya <code>annotations</code>.</td></tr>
+    <tr><td><code>kelas</code></td><td>Daftar kelas: <code>nama</code>, <code>warna</code>, <code>instance</code>.</td></tr>
+    <tr><td><code>versi_format</code></td><td>Versi format berkas proyek.</td></tr>
+  </tbody>
+</table>
+
+<h3>Berkas anotasi</h3>
+
+<p>Setiap gambar punya satu berkas JSON dengan struktur yang sama seperti LabelMe, ditambah satu kunci milik aplikasi. Berkasnya masih bisa dibuka di LabelMe, dan anotasi LabelMe yang lama bisa dibaca aplikasi ini.</p>
+
+<pre><code>{
+  "version": "5.2.1",
+  "shapes": [
+    {
+      "label": "polyp",
+      "points": [[120.0, 88.0], [260.0, 90.0], [250.0, 210.0]],
+      "shape_type": "polygon",
+      "group_id": null,
+      "flags": {}
+    }
+  ],
+  "imagePath": "frame_001.png",
+  "imageHeight": 540,
+  "imageWidth": 720,
+  "gastroannotate": { "format": 1, "app": "GastroAnnotate" }
+}</code></pre>
+
+<p>Koordinat selalu dalam piksel gambar asli, tidak dinormalisasi. Kotak disimpan sebagai dua sudut berlawanan dengan <code>shape_type: "rectangle"</code>.</p>
+
+<h2 id="pintasan">14. Daftar pintasan</h2>
+
+<table>
+  <thead>
+    <tr><th>Tombol</th><th>Fungsi</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><kbd>V</kbd>, <kbd>R</kbd>, <kbd>P</kbd></td><td>Alat pilih, kotak, poligon.</td></tr>
+    <tr><td><kbd>1</kbd> sampai <kbd>9</kbd></td><td>Pindah kelas aktif.</td></tr>
+    <tr><td><kbd>A</kbd>, <kbd>D</kbd></td><td>Gambar sebelumnya, gambar berikutnya.</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Hapus objek terpilih.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>, <kbd>Shift</kbd>, <kbd>Delete</kbd></td><td>Hapus semua objek pada gambar ini.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>Z</kbd></td><td>Urungkan.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>, <kbd>Shift</kbd>, <kbd>Z</kbd> atau <kbd>Ctrl</kbd> dan <kbd>Y</kbd></td><td>Ulangi.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>S</kbd></td><td>Simpan sekarang.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>O</kbd></td><td>Buka proyek.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>N</kbd></td><td>Proyek baru.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>E</kbd></td><td>Ekspor dataset.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>I</kbd></td><td>Impor mask menjadi poligon.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>R</kbd></td><td>Ringkasan proyek.</td></tr>
+    <tr><td><kbd>F</kbd>, <kbd>Ctrl</kbd> dan <kbd>0</kbd></td><td>Sesuaikan layar, ukuran asli.</td></tr>
+    <tr><td><kbd>Ctrl</kbd> dan <kbd>+</kbd>, <kbd>Ctrl</kbd> dan <kbd>-</kbd></td><td>Perbesar, perkecil.</td></tr>
+    <tr><td><kbd>Space</kbd> atau tombol tengah</td><td>Geser kanvas.</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Batalkan bentuk yang sedang dibuat, atau tutup dialog.</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>Buka buku manual ini.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="masalah">15. Kalau ada masalah</h2>
+
+<h3>Folder gambar masih kosong</h3>
+<p>Aplikasi menampilkan pesan ini saat folder proyek belum berisi berkas gambar. Tambahkan berkas JPG atau PNG, lalu buka proyeknya kembali. Kalau gambar Anda berada di subfolder, pindahkan dulu ke folder gambar yang tercatat di <code>project.json</code>.</p>
+
+<h3>Gambar tidak dapat dibuka</h3>
+<p>Pesan di kanvas menyebut nama berkas dan alasan dari pembaca gambar. Berkas yang rusak atau berekstensi salah tidak bisa ditampilkan. Gambar lain di proyek tetap bisa dibuka dan dianotasi.</p>
+
+<h3>Anotasi tidak terbaca</h3>
+<p>Berkas JSON-nya rusak atau tidak sesuai struktur. Aplikasi menyalin berkas lama ke <code>nama.rusak.json</code> dan membuka gambar dengan anotasi kosong. Anda bisa memeriksa salinan itu dengan editor teks, memperbaikinya, lalu menyalinnya kembali ke nama aslinya.</p>
+
+<h3>Ekspor menghasilkan nol gambar</h3>
+<p>Berarti belum ada satu pun gambar yang punya berkas anotasi. Simpan anotasi lebih dulu, atau periksa apakah gambar yang Anda kerjakan berada di folder yang sama dengan proyek.</p>
+
+<h3>Mask dilewati saat impor</h3>
+<p>Ukuran mask tidak sama dengan ukuran gambar. Laporan impor mencantumkan berkas mana saja yang dilewati beserta ukuran keduanya. Ubah ukuran mask ke ukuran gambar aslinya, lalu impor ulang.</p>
+
+<h3>Label objek tidak dikenal</h3>
+<p>Label lama yang tidak ada di daftar kelas tetap tersimpan dan tetap ikut diekspor. Untuk merapikannya, pilih objek tersebut lalu gunakan <strong>Sunting, Ganti label objek terpilih</strong>.</p>
+
+<h2 id="batasan">16. Batasan versi 0.1.0</h2>
+
+<ul>
+  <li>Hanya citra diam. Video endoskopi dan navigasi per sekuens belum ada.</li>
+  <li>Tidak ada pra-label dari model. Anotasi dibuat manual, atau dimulai dari mask yang sudah ada lewat impor mask.</li>
+  <li>Belum ada kolaborasi banyak anotator dan perbandingan antar-anotator.</li>
+  <li>Belum ada ikon aplikasi. Berkas paket memakai ikon bawaan sistem.</li>
+  <li>Build macOS hanya bisa dibuat di macOS. Skripnya sudah tersedia, tetapi belum dijalankan pada mesin Mac dalam pengembangan versi ini.</li>
+</ul>
+
+<h2 id="bangun">17. Membangun sendiri</h2>
+
+<p>PyInstaller tidak bisa membuat paket lintas sistem. Build Windows dijalankan di Windows, build macOS di macOS.</p>
+
+<h3>Windows</h3>
+
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1</code></pre>
+
+<p>Hasilnya folder <code>dist\GastroAnnotate\</code> dan arsip <code>dist\GastroAnnotate-windows.zip</code>.</p>
+
+<h3>macOS</h3>
+
+<pre><code>bash packaging/build_macos.sh</code></pre>
+
+<p>Hasilnya <code>dist/GastroAnnotate.app</code> dan <code>dist/GastroAnnotate-macos.dmg</code>, ditandatangani ad-hoc. Untuk dibagikan tanpa peringatan Gatekeeper, gunakan sertifikat Apple dan notarization.</p>
+
+<h3>GitHub Actions</h3>
+
+<p>Berkas <code>.github/workflows/build.yml</code> menjalankan tes di Windows dan macOS, lalu membangun kedua paket. Dorong tag berawalan <code>v</code> untuk membuat rilis beserta kedua berkas paket:</p>
+
+<pre><code>git tag v0.1.0
+git push origin v0.1.0</code></pre>
+
+<figure>
+  <img src="../dokumentasi/aplikasi-portable.png" alt="Aplikasi hasil build Windows yang sedang membuka sebuah proyek, dengan kanvas, panel gambar, dan panel objek terisi.">
+  <figcaption>Aplikasi hasil build Windows, dijalankan tanpa Python terpasang.</figcaption>
+</figure>
+
+<footer>
+  <p>GastroAnnotate 0.1.0, bagian dari Solid Innovation Project. Tangkapan layar dalam manual ini memakai data uji sintetis, bukan citra klinis.</p>
+</footer>
+
+</main>
+</div>
+</body>
+</html>

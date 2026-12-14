@@ -67,7 +67,7 @@ a = Analysis(
     [LAUNCHER],
     pathex=[SRC],
     binaries=[],
-    datas=[],
+    datas=[(os.path.join(ROOT, "docs", "manual.html"), "docs")],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

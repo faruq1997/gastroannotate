@@ -3,10 +3,20 @@
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QTimer
-from PySide6.QtGui import QAction, QActionGroup, QColor, QImage, QImageReader, QKeySequence, QShortcut
+from PySide6.QtCore import QSettings, QStandardPaths, Qt, QTimer, QUrl
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QColor,
+    QDesktopServices,
+    QImage,
+    QImageReader,
+    QKeySequence,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -371,9 +381,14 @@ class MainWindow(QMainWindow):
         self.act_help = QAction("Panduan singkat", self)
         self.act_help.setShortcut(QKeySequence(QKeySequence.StandardKey.HelpContents))
         self.act_help.triggered.connect(self.show_help)
+        self.act_manual = QAction("Buku manual…", self)
+        self.act_manual.setShortcut(QKeySequence("F1"))
+        self.act_manual.triggered.connect(self.open_manual)
         self.act_about = QAction(f"Tentang {APP_NAME}", self)
         self.act_about.triggered.connect(self.show_about)
         menu_help.addAction(self.act_help)
+        menu_help.addAction(self.act_manual)
+        menu_help.addSeparator()
         menu_help.addAction(self.act_about)
 
         toolbar = QToolBar("Alat", self)
@@ -1082,9 +1097,32 @@ class MainWindow(QMainWindow):
             "  F: sesuaikan layar. Ctrl+0: ukuran asli.\n\n"
             "Berkas\n"
             "  Ctrl+S: simpan. Anotasi juga tersimpan otomatis setelah berhenti mengetik.\n"
-            "  Ctrl+E: ekspor dataset. Ctrl+I: impor mask menjadi poligon."
+            "  Ctrl+E: ekspor dataset. Ctrl+I: impor mask menjadi poligon.\n"
+            "  F1: buku manual lengkap di peramban."
         )
         InfoDialog("Panduan singkat", "Panduan singkat", body, self).exec()
+
+    def _manual_candidates(self) -> list[Path]:
+        data_dir = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+        candidates = [
+            Path(__file__).resolve().parents[3] / "docs" / "manual.html",
+            Path.cwd() / "docs" / "manual.html",
+            Path(sys.executable).resolve().parent / "docs" / "manual.html",
+        ]
+        if data_dir:
+            candidates.append(Path(data_dir) / "docs" / "manual.html")
+        return candidates
+
+    def open_manual(self) -> None:
+        for candidate in self._manual_candidates():
+            if candidate.is_file():
+                QDesktopServices.openUrl(QUrl.fromLocalFile(str(candidate)))
+                return
+        self._warn(
+            "Buku manual tidak ditemukan",
+            "Berkas docs/manual.html tidak ada di dekat aplikasi. Salinan manualnya ada di "
+            "repositori proyek, folder docs. Panduan singkat di menu Bantuan tetap bisa dipakai.",
+        )
 
     def show_about(self) -> None:
         body = (

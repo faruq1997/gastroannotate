@@ -113,6 +113,41 @@ def test_help_and_about_dialogs_are_reachable(qapp, project):
     window.close()
 
 
+def test_manual_action_points_to_shipped_html(qapp, project, monkeypatch):
+    from pathlib import Path
+
+    opened: list[str] = []
+    monkeypatch.setattr(
+        "gastroannotate.ui.mainwindow.QDesktopServices.openUrl",
+        lambda url: opened.append(url.toLocalFile()) or True,
+    )
+    window = MainWindow()
+    window.load_project(project)
+    assert window.act_manual.shortcut().toString() == "F1"
+    assert Path("docs/manual.html").is_file()
+    window.open_manual()
+    assert len(opened) == 1
+    assert opened[0].endswith("docs/manual.html")
+    window.close()
+
+
+def test_missing_manual_warns_instead_of_opening_browser(qapp, project, monkeypatch, tmp_path):
+    opened: list[str] = []
+    warned: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "gastroannotate.ui.mainwindow.QDesktopServices.openUrl",
+        lambda url: opened.append(url.toString()) or True,
+    )
+    window = MainWindow()
+    window.load_project(project)
+    monkeypatch.setattr(window, "_manual_candidates", lambda: [tmp_path / "docs" / "manual.html"])
+    monkeypatch.setattr(window, "_warn", lambda title, text: warned.append((title, text)))
+    window.open_manual()
+    assert opened == []
+    assert warned and "tidak ditemukan" in warned[0][0]
+    window.close()
+
+
 def test_dialogs_can_be_constructed(qapp):
     from gastroannotate.ui.dialogs import ClassDialog, InfoDialog
 

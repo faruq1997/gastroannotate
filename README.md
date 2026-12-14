@@ -1,10 +1,61 @@
 # GastroAnnotate
 
+[![Lisensi: GPL v3](https://img.shields.io/badge/lisensi-GPLv3-0e6e5c)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0e6e5c)](pyproject.toml)
+[![PySide6](https://img.shields.io/badge/antarmuka-PySide6-0e6e5c)](https://doc.qt.io/qtforpython-6/)
+[![Bangun paket](https://github.com/faruq1997/gastroannotate/actions/workflows/build.yml/badge.svg)](https://github.com/faruq1997/gastroannotate/actions/workflows/build.yml)
+[![Versi 0.1.0](https://img.shields.io/badge/versi-0.1.0-0e6e5c)](docs/manual.html)
+
 Aplikasi desktop untuk melabeli citra endoskopi gastrointestinal: kotak untuk deteksi, poligon untuk segmentasi instance. Bagian dari **Solid Innovation Project**.
 
 ![Tampilan tema gelap](dokumentasi/jendela-gelap.png)
 
 Tampilan di atas memakai dataset uji sintetis, bukan citra klinis. [Versi tema terang](dokumentasi/jendela-terang.png).
+
+## Cara memasang
+
+### Paket siap pakai (disarankan)
+
+Unduh dari halaman [Rilis](https://github.com/faruq1997/gastroannotate/releases). Python tidak perlu dipasang, semua pustaka sudah ikut di dalam paket.
+
+| Sistem | Berkas | Cara pakai |
+| --- | --- | --- |
+| Windows 10/11 | `GastroAnnotate-windows.zip` | Ekstrak ke folder tetap, misalnya `D:\Aplikasi\GastroAnnotate`, lalu jalankan `GastroAnnotate.exe`. Jangan dijalankan langsung dari dalam zip. |
+| macOS 11+ | `GastroAnnotate-macos.dmg` | Buka dmg, seret aplikasi ke folder Applications. Pada pembukaan pertama, klik kanan lalu **Open**, karena bundelnya hanya ditandatangani ad-hoc. |
+
+Folder proyek bisa langsung dibuka sebagai argumen:
+
+```powershell
+GastroAnnotate.exe "D:\Data\Kvasir-SEG"
+```
+
+### Dari kode sumber
+
+Butuh Python 3.10 atau lebih baru. Langkah lengkapnya ada di [Menjalankan dari sumber](#menjalankan-dari-sumber).
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m gastroannotate
+```
+
+### Membangun paket sendiri
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
+```
+
+```bash
+bash packaging/build_macos.sh
+```
+
+PyInstaller tidak bisa membuat paket lintas sistem: build Windows dijalankan di Windows, build macOS di macOS. Lihat [Membangun paket portabel](#membangun-paket-portabel).
+
+## Dokumentasi
+
+- **Buku manual lengkap** dalam bahasa Indonesia: [docs/manual.html](docs/manual.html). Bisa dibuka di peramban, dicetak, atau dibuka dari aplikasi lewat menu **Bantuan, Buku manual** (`F1`).
+- [Panduan singkat dan pintasan](#pintasan) di README ini untuk hal yang paling sering dipakai.
+- Lisensi: GNU General Public License v3. Lihat [LICENSE](LICENSE).
 
 ## Status
 
@@ -145,7 +196,7 @@ Mask biner yang sudah ada (misalnya dari Kvasir-SEG) bisa langsung diubah menjad
 
 Kontur diambil dengan `findContours`, disederhanakan dengan `approxPolyDP`, lalu disimpan sebagai poligon. Nyalakan **Balik warna mask** bila objek berwarna gelap di atas latar terang.
 
-## Membuat aplikasi portable
+## Membangun paket portabel
 
 PyInstaller tidak bisa membuat paket lintas sistem. Build Windows harus dijalankan di Windows, build macOS di macOS. Hasilnya folder mandiri yang tidak butuh Python terpasang.
 
@@ -155,7 +206,7 @@ Windows:
 powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
 ```
 
-Hasil: `dist\GastroAnnotate\` dan `dist\GastroAnnotate-windows.zip`. Folder sekitar 193 MB dan arsip sekitar 72 MB, karena Qt dan OpenCV ikut dibawa. Berkas yang tidak dipakai (videoio OpenCV, QtQuick, QtQml, QtPdf, opengl32sw, terjemahan Qt) dibuang lewat daftar di berkas spec. [Tampilan aplikasi hasil build](dokumentasi/aplikasi-portable.png).
+Hasil: `dist\GastroAnnotate\` dan `dist\GastroAnnotate-windows.zip`. Folder sekitar 193 MB dan arsip sekitar 72 MB, karena Qt dan OpenCV ikut dibawa. Berkas yang tidak dipakai (videoio OpenCV, QtQuick, QtQml, QtPdf, opengl32sw, terjemahan Qt) dibuang lewat daftar di berkas spec. Buku manual ikut disalin ke `docs\manual.html` di dalam folder hasil, sehingga menu Bantuan tetap bekerja tanpa koneksi. [Tampilan aplikasi hasil build](dokumentasi/aplikasi-portable.png).
 
 macOS:
 
@@ -165,7 +216,12 @@ bash packaging/build_macos.sh
 
 Hasil: `dist/GastroAnnotate.app` dan `dist/GastroAnnotate-macos.dmg`, ditandatangani ad-hoc. Untuk dibagikan ke mesin lain tanpa peringatan Gatekeeper, gunakan sertifikat Apple dan notarization.
 
-Untuk dua sistem sekaligus, jalankan kedua perintah di GitHub Actions dengan matriks `windows-latest` dan `macos-latest`.
+Untuk dua sistem sekaligus, jalankan kedua perintah di GitHub Actions dengan matriks `windows-latest` dan `macos-latest`. Berkas [.github/workflows/build.yml](.github/workflows/build.yml) sudah menyiapkan itu: tes dijalankan di kedua sistem, lalu paket dibangun. Dorong tag berawalan `v` untuk membuat rilis beserta kedua berkas paket:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
 
 ## Pengujian
 
@@ -202,14 +258,25 @@ src/gastroannotate/
     theme.py             dua palet warna dan stylesheet
 tests/                   pengujian data, ekspor, impor, dan antarmuka
 packaging/               spec PyInstaller dan skrip build
+docs/manual.html         buku manual lengkap dalam bahasa Indonesia
 tools/preview_ui.py      pratinjau antarmuka
+tools/check_manual.py    pemeriksaan tautan dan gambar manual
+.github/workflows/       tes dan build otomatis di Windows dan macOS
 ```
 
 ## Catatan desain
 
-Aksen teal dipakai karena citra endoskopi didominasi merah dan merah muda, sehingga teal tetap terbaca di atas jaringan. Aksen hanya muncul pada alat aktif, aksi utama, dan fokus keyboard. Tema gelap menjadi bawaan karena aplikasi ini dipakai untuk memeriksa detail citra dalam waktu lama, dan tema terang tersedia untuk ruangan terang.
+Setiap keputusan visual harus bisa dijelaskan dalam satu baris. Tema gelap menjadi bawaan karena mata memeriksa tepi objek lebih lama di latar gelap, dan tema terang tersedia untuk ruangan terang. Aksen teal dipakai karena citra endoskopi didominasi merah dan merah muda, sehingga teal tetap terbaca di atas jaringan. Aksen hanya muncul pada alat aktif, aksi utama, dan fokus keyboard. Tidak ada animasi dekoratif, gradien, atau bayangan, karena semuanya bersaing dengan bentuk objek yang sedang dinilai.
 
 Tema dan ukuran jendela disimpan lewat QSettings dalam berkas INI di folder konfigurasi pengguna. Folder proyek tetap mandiri: tidak ada data aplikasi yang ditulis ke dalamnya selain `project.json` dan anotasi.
+
+## Pemeriksaan tambahan
+
+```bash
+.venv/bin/python tools/check_manual.py
+```
+
+Memeriksa `docs/manual.html`: semua tautan daftar isi menunjuk ke bagian yang ada, semua gambar benar-benar tersedia, tidak ada em dash, dan atribut bahasa terpasang.
 
 ---
 
