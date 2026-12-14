@@ -1,0 +1,134 @@
+# -*- mode: python ; coding: utf-8 -*-
+"""Berkas spec PyInstaller untuk GastroAnnotate versi satu berkas.
+
+Bedanya dengan gastroannotate.spec hanya pada cara pengemasan: di sini seluruh
+isi program dimasukkan ke dalam satu EXE, sehingga pengguna cukup mengunduh
+satu berkas dan langsung menjalankannya. Konsekuensinya, setiap kali dijalankan
+PyInstaller mengekstrak isi itu ke folder sementara, jadi pembukaan pertama
+lebih lambat daripada versi folder. Daftar modul yang dibuang sama persis
+dengan versi folder supaya ukurannya tetap terkendali.
+"""
+
+import os
+import sys
+
+ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
+SRC = os.path.join(ROOT, "src")
+LAUNCHER = os.path.join(SPECPATH, "launcher.py")
+
+EXCLUDES = [
+    "PySide6.QtWebEngineCore",
+    "PySide6.QtWebEngineWidgets",
+    "PySide6.QtWebEngineQuick",
+    "PySide6.QtWebChannel",
+    "PySide6.QtWebSockets",
+    "PySide6.QtQuick",
+    "PySide6.QtQuickWidgets",
+    "PySide6.QtQuick3D",
+    "PySide6.QtQml",
+    "PySide6.Qt3DCore",
+    "PySide6.Qt3DRender",
+    "PySide6.Qt3DInput",
+    "PySide6.Qt3DLogic",
+    "PySide6.Qt3DAnimation",
+    "PySide6.Qt3DExtras",
+    "PySide6.QtCharts",
+    "PySide6.QtDataVisualization",
+    "PySide6.QtGraphs",
+    "PySide6.QtMultimedia",
+    "PySide6.QtMultimediaWidgets",
+    "PySide6.QtSpatialAudio",
+    "PySide6.QtPdf",
+    "PySide6.QtPdfWidgets",
+    "PySide6.QtSensors",
+    "PySide6.QtSerialPort",
+    "PySide6.QtBluetooth",
+    "PySide6.QtNfc",
+    "PySide6.QtPositioning",
+    "PySide6.QtLocation",
+    "PySide6.QtRemoteObjects",
+    "PySide6.QtScxml",
+    "PySide6.QtStateMachine",
+    "PySide6.QtTest",
+    "PySide6.QtHelp",
+    "PySide6.QtDesigner",
+    "PySide6.QtUiTools",
+    "PySide6.QtSql",
+    "PySide6.QtNetworkAuth",
+    "PySide6.QtHttpServer",
+    "PySide6.QtTextToSpeech",
+    "tkinter",
+    "matplotlib",
+    "PIL",
+    "pytest",
+    "ruff",
+]
+
+a = Analysis(
+    [LAUNCHER],
+    pathex=[SRC],
+    binaries=[],
+    datas=[(os.path.join(ROOT, "docs", "manual.html"), "docs")],
+    hiddenimports=[],
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=EXCLUDES,
+    noarchive=False,
+)
+
+DROP_TOKENS = (
+    "opencv_videoio_ffmpeg",
+    "opengl32sw",
+    "qt6quick",
+    "qt6qml",
+    "qt6pdf",
+    "qt6network",
+    "/qml/",
+    "translations",
+)
+
+
+def _keep(entry):
+    label = entry[0].replace("\\", "/").lower()
+    return not any(token in label for token in DROP_TOKENS)
+
+
+a.binaries = [item for item in a.binaries if _keep(item)]
+a.datas = [item for item in a.datas if _keep(item)]
+
+pyz = PYZ(a.pure)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.datas,
+    [],
+    name="GastroAnnotate",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    runtime_tmpdir=None,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+)
+
+if sys.platform == "darwin":
+    app = BUNDLE(
+        exe,
+        name="GastroAnnotate.app",
+        icon=None,
+        bundle_identifier="id.solidinnovation.gastroannotate",
+        version="0.1.0",
+        info_plist={
+            "NSPrincipalClass": "NSApplication",
+            "NSHighResolutionCapable": True,
+            "LSMinimumSystemVersion": "11.0",
+        },
+    )

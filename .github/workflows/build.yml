@@ -42,7 +42,9 @@ jobs:
         include:
           - os: windows-latest
             skrip: powershell -ExecutionPolicy Bypass -File packaging/build_windows.ps1
-            berkas: dist/GastroAnnotate-windows.zip
+            berkas: |
+              dist/GastroAnnotate-windows.zip
+              dist/GastroAnnotate.exe
             artefak: GastroAnnotate-windows
           - os: macos-latest
             skrip: bash packaging/build_macos.sh
@@ -87,9 +89,14 @@ jobs:
         with:
           files: |
             hasil/GastroAnnotate-windows/GastroAnnotate-windows.zip
+            hasil/GastroAnnotate-windows/GastroAnnotate.exe
             hasil/GastroAnnotate-macos/GastroAnnotate-macos.dmg
           body: |
             GastroAnnotate ${{ github.ref_name }}, bagian dari Solid Innovation Project.
 
             Paket dibuat otomatis oleh GitHub Actions dari kode pada tag ini.
             Buku manual ada di docs/manual.html di dalam repositori.
+
+            Pilihan unduhan Windows:
+            - GastroAnnotate.exe: satu berkas, tinggal unduh dan jalankan.
+            - GastroAnnotate-windows.zip: folder portabel, ekstrak dulu lalu jalankan GastroAnnotate.exe di dalamnya. Lebih cepat dibuka karena isinya tidak diekstrak ulang setiap kali dijalankan.

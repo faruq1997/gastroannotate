@@ -1,5 +1,10 @@
-# Membangun GastroAnnotate versi Windows (folder portabel).
+# Membangun GastroAnnotate versi Windows.
 # Jalankan dari folder proyek:  powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
+#
+# Menghasilkan dua bentuk paket:
+#   dist\GastroAnnotate-windows.zip  folder portabel, cepat dibuka
+#   dist\GastroAnnotate.exe          satu berkas, praktis dibagikan
+# Untuk membuat EXE satu berkas saja, pakai packaging\build_windows_onefile.ps1
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -31,3 +36,21 @@ Write-Host ""
 Write-Host "Selesai. Folder portabel : $target"
 Write-Host "Arsip zip              : $zip"
 Write-Host "Ukuran folder          : $size MB"
+
+# Lanjut membuat versi satu berkas. Dijalankan setelah build folder supaya
+# keduanya tersedia dari satu perintah. Sisa build folder dibersihkan dulu
+# agar EXE tidak memungut berkas lama.
+foreach ($sisa in @("build\onefile", "dist\GastroAnnotate.exe")) {
+    if (Test-Path $sisa) { Remove-Item -Recurse -Force $sisa }
+}
+& $python -m PyInstaller --noconfirm --clean `
+    --workpath build\onefile --distpath dist `
+    packaging\gastroannotate_onefile.spec | Out-Host
+
+$exe = Join-Path $root "dist\GastroAnnotate.exe"
+if (-not (Test-Path $exe)) {
+    throw "Build gagal: berkas dist\GastroAnnotate.exe tidak ada."
+}
+$exeSize = [math]::Round((Get-Item $exe).Length / 1MB, 1)
+Write-Host "EXE satu berkas        : $exe"
+Write-Host "Ukuran EXE             : $exeSize MB"

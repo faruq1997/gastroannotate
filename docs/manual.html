@@ -300,13 +300,20 @@
 
 <h3>Dari paket siap pakai</h3>
 
-<p>Versi Windows dibagikan sebagai arsip <code>GastroAnnotate-windows.zip</code>, versi macOS sebagai <code>GastroAnnotate-macos.dmg</code>. Keduanya sudah membawa Python dan semua pustaka yang dibutuhkan.</p>
+<p>Ada dua bentuk paket Windows, pilih salah satu. Versi macOS dibagikan sebagai <code>GastroAnnotate-macos.dmg</code>. Semuanya sudah membawa Python dan semua pustaka yang dibutuhkan.</p>
 
-<ol>
-  <li>Ekstrak arsip Windows ke folder yang Anda ingat, misalnya <code>D:\Aplikasi\GastroAnnotate</code>. Jangan dijalankan langsung dari dalam berkas zip.</li>
-  <li>Jalankan <code>GastroAnnotate.exe</code> di dalam folder itu. Di macOS, buka berkas dmg lalu seret aplikasi ke folder Applications.</li>
-  <li>Pada macOS, klik kanan lalu <strong>Open</strong> saat pertama kali dijalankan. Bundelnya hanya ditandatangani ad-hoc, jadi Gatekeeper akan memperingatkan pada pembukaan pertama.</li>
-</ol>
+<table>
+  <thead>
+    <tr><th>Berkas</th><th>Cara pakai</th><th>Catatan</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>GastroAnnotate.exe</code></td><td>Unduh lalu klik dua kali. Tidak perlu diekstrak.</td><td>Satu berkas sekitar 72 MB. Pembukaan pertama lebih lambat beberapa detik karena isinya dibongkar ke folder sementara.</td></tr>
+    <tr><td><code>GastroAnnotate-windows.zip</code></td><td>Ekstrak ke folder tetap, misalnya <code>D:\Aplikasi\GastroAnnotate</code>, lalu jalankan <code>GastroAnnotate.exe</code> di dalamnya.</td><td>Paling cepat dibuka. Jangan dijalankan langsung dari dalam berkas zip.</td></tr>
+    <tr><td><code>GastroAnnotate-macos.dmg</code></td><td>Buka dmg lalu seret aplikasi ke folder Applications.</td><td>Pada macOS, klik kanan lalu <strong>Open</strong> saat pertama kali dijalankan. Bundelnya hanya ditandatangani ad-hoc, jadi Gatekeeper akan memperingatkan.</td></tr>
+  </tbody>
+</table>
+
+<p>Kedua bentuk paket Windows berisi aplikasi yang sama persis. Bedanya hanya cara pengemasan, jadi fitur dan tampilannya tidak berbeda.</p>
 
 <p>Folder proyek bisa langsung dibuka lewat argumen, tanpa klik apa pun:</p>
 
@@ -681,7 +688,24 @@
 
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1</code></pre>
 
-<p>Hasilnya folder <code>dist\GastroAnnotate\</code> dan arsip <code>dist\GastroAnnotate-windows.zip</code>.</p>
+<p>Satu perintah itu menghasilkan dua bentuk paket sekaligus:</p>
+
+<table>
+  <thead>
+    <tr><th>Hasil</th><th>Isi</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>dist\GastroAnnotate\</code></td><td>Folder portabel, sekitar 193 MB.</td></tr>
+    <tr><td><code>dist\GastroAnnotate-windows.zip</code></td><td>Arsip folder di atas, sekitar 72 MB.</td></tr>
+    <tr><td><code>dist\GastroAnnotate.exe</code></td><td>Satu berkas mandiri, sekitar 72 MB.</td></tr>
+  </tbody>
+</table>
+
+<p>Bila hanya ingin EXE satu berkas tanpa menunggu build folder:</p>
+
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\build_windows_onefile.ps1</code></pre>
+
+<p>Versi satu berkas memakai <code>packaging\gastroannotate_onefile.spec</code>, versi folder memakai <code>packaging\gastroannotate.spec</code>. Daftar modul yang dibuang sengaja sama di keduanya, supaya ukurannya tetap terkendali.</p>
 
 <h3>macOS</h3>
 
@@ -691,7 +715,7 @@
 
 <h3>GitHub Actions</h3>
 
-<p>Berkas <code>.github/workflows/build.yml</code> menjalankan tes di Windows dan macOS, lalu membangun kedua paket. Dorong tag berawalan <code>v</code> untuk membuat rilis beserta kedua berkas paket:</p>
+<p>Berkas <code>.github/workflows/build.yml</code> menjalankan tes di Windows dan macOS, lalu membangun kedua paket. Dorong tag berawalan <code>v</code> untuk membuat rilis beserta ketiga berkas paket:</p>
 
 <pre><code>git tag v0.1.0
 git push origin v0.1.0</code></pre>

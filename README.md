@@ -20,7 +20,8 @@ Unduh dari halaman [Rilis](https://github.com/faruq1997/gastroannotate/releases)
 
 | Sistem | Berkas | Cara pakai |
 | --- | --- | --- |
-| Windows 10/11 | `GastroAnnotate-windows.zip` | Ekstrak ke folder tetap, misalnya `D:\Aplikasi\GastroAnnotate`, lalu jalankan `GastroAnnotate.exe`. Jangan dijalankan langsung dari dalam zip. |
+| Windows 10/11 | `GastroAnnotate.exe` | Satu berkas, tinggal unduh dan klik dua kali. Tidak perlu diekstrak. Pembukaan pertama butuh beberapa detik karena isinya dibongkar ke folder sementara. |
+| Windows 10/11 | `GastroAnnotate-windows.zip` | Ekstrak ke folder tetap, misalnya `D:\Aplikasi\GastroAnnotate`, lalu jalankan `GastroAnnotate.exe` di dalamnya. Lebih cepat dibuka, dan jangan dijalankan langsung dari dalam zip. |
 | macOS 11+ | `GastroAnnotate-macos.dmg` | Buka dmg, seret aplikasi ke folder Applications. Pada pembukaan pertama, klik kanan lalu **Open**, karena bundelnya hanya ditandatangani ad-hoc. |
 
 Folder proyek bisa langsung dibuka sebagai argumen:
@@ -49,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
 bash packaging/build_macos.sh
 ```
 
-PyInstaller tidak bisa membuat paket lintas sistem: build Windows dijalankan di Windows, build macOS di macOS. Lihat [Membangun paket portabel](#membangun-paket-portabel).
+Perintah Windows menghasilkan dua bentuk sekaligus: arsip folder portabel dan EXE satu berkas. PyInstaller tidak bisa membuat paket lintas sistem: build Windows dijalankan di Windows, build macOS di macOS. Lihat [Membangun paket portabel](#membangun-paket-portabel).
 
 ## Dokumentasi
 
@@ -245,7 +246,22 @@ Windows:
 powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
 ```
 
-Hasil: `dist\GastroAnnotate\` dan `dist\GastroAnnotate-windows.zip`. Folder sekitar 193 MB dan arsip sekitar 72 MB, karena Qt dan OpenCV ikut dibawa. Berkas yang tidak dipakai (videoio OpenCV, QtQuick, QtQml, QtPdf, opengl32sw, terjemahan Qt) dibuang lewat daftar di berkas spec. Buku manual ikut disalin ke `docs\manual.html` di dalam folder hasil, sehingga menu Bantuan tetap bekerja tanpa koneksi. [Tampilan aplikasi hasil build](dokumentasi/aplikasi-portable.png).
+Satu perintah itu menghasilkan dua bentuk:
+
+| Hasil | Bentuk | Kapan dipakai |
+|---|---|---|
+| `dist\GastroAnnotate-windows.zip` (72 MB) | Folder portabel berisi `GastroAnnotate.exe` dan pustaka pendamping (folder 193 MB) | Dibagikan lewat zip. Paling cepat dibuka karena berkasnya sudah ada di disk. |
+| `dist\GastroAnnotate.exe` (72 MB) | Satu berkas mandiri | Dibagikan sebagai satu berkas. Praktis, tetapi setiap kali dijalankan isinya dibongkar ke folder sementara, jadi pembukaan pertama lebih lambat beberapa detik. |
+
+Keduanya memakai daftar modul yang sama. Berkas yang tidak dipakai (videoio OpenCV, QtQuick, QtQml, QtPdf, opengl32sw, terjemahan Qt) dibuang lewat daftar di berkas spec. Buku manual ikut disalin ke dalam paket, sehingga menu Bantuan tetap bekerja tanpa koneksi. [Tampilan aplikasi hasil build](dokumentasi/aplikasi-portable.png).
+
+Untuk membuat EXE satu berkas saja tanpa menunggu build folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build_windows_onefile.ps1
+```
+
+Versi satu berkas memakai `packaging/gastroannotate_onefile.spec`, versi folder memakai `packaging/gastroannotate.spec`. Daftar modul yang dibuang sengaja dibuat sama di keduanya.
 
 macOS:
 
@@ -255,7 +271,7 @@ bash packaging/build_macos.sh
 
 Hasil: `dist/GastroAnnotate.app` dan `dist/GastroAnnotate-macos.dmg`, ditandatangani ad-hoc. Untuk dibagikan ke mesin lain tanpa peringatan Gatekeeper, gunakan sertifikat Apple dan notarization.
 
-Untuk dua sistem sekaligus, jalankan kedua perintah di GitHub Actions dengan matriks `windows-latest` dan `macos-latest`. Berkas [.github/workflows/build.yml](.github/workflows/build.yml) sudah menyiapkan itu: tes dijalankan di kedua sistem, lalu paket dibangun. Dorong tag berawalan `v` untuk membuat rilis beserta kedua berkas paket:
+Untuk dua sistem sekaligus, jalankan kedua perintah di GitHub Actions dengan matriks `windows-latest` dan `macos-latest`. Berkas [.github/workflows/build.yml](.github/workflows/build.yml) sudah menyiapkan itu: tes dijalankan di kedua sistem, lalu paket dibangun. Dorong tag berawalan `v` untuk membuat rilis beserta ketiga berkas paket:
 
 ```bash
 git tag v0.1.0
