@@ -11,7 +11,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from gastroannotate.brand import import_roots
+from gastroannotate.brand import import_roots, missing_requirements
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGING = ROOT / "packaging"
@@ -28,6 +28,19 @@ def test_daftar_modul_wajib_memuat_qt_dan_numpy():
     for nama in ("PySide6.QtWidgets", "PySide6.QtGui", "PySide6.QtCore"):
         assert nama in wajib
     assert "numpy" in wajib
+
+
+def test_daftar_modul_wajib_tidak_memakai_nama_modul_cv2():
+    """cv2 dicari lewat collect_all, bukan hiddenimports.
+
+    PyInstaller berhenti dengan galat bila hidden import tidak bisa diimpor.
+    Hal itu pernah membuat build CI gagal total hanya karena satu nama.
+    """
+    assert "cv2" not in import_roots()
+
+
+def test_pemeriksa_kebutuhan_mengenali_paket_terpasang():
+    assert missing_requirements() == []
 
 
 def test_kedua_spec_memakai_modul_wajib():

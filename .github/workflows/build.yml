@@ -61,7 +61,13 @@ jobs:
         run: python -m venv .venv
 
       - name: Pasang dependensi
-        run: python -m pip install --upgrade pip; python -m pip install -e ".[dev]"
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          # Dependensi dipasang ke venv yang sama dengan yang dipakai skrip
+          # build. Bila dipasang ke Python sistem, PyInstaller tidak menemukan
+          # PySide6 dan numpy, lalu diam-diam menghasilkan paket tanpa Qt.
+          .venv/Scripts/python -m pip install -e ".[dev]" || .venv/bin/python -m pip install -e ".[dev]"
 
       - name: Bangun paket
         run: ${{ matrix.skrip }}

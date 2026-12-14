@@ -12,17 +12,32 @@ dengan versi folder supaya ukurannya tetap terkendali.
 import os
 import sys
 
+from PyInstaller.utils.hooks import collect_all
+
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 SRC = os.path.join(ROOT, "src")
 LAUNCHER = os.path.join(SPECPATH, "launcher.py")
 
 sys.path.insert(0, SRC)
 
-from gastroannotate.brand import import_roots  # noqa: E402
+from gastroannotate.brand import import_roots, missing_requirements  # noqa: E402
+
+hilang = missing_requirements()
+if hilang:
+    raise SystemExit(
+        "Paket belum terpasang: " + ", ".join(hilang)
+        + ". Pasang dulu dengan: python -m pip install -e \".[dev]\""
+    )
 
 # Modul yang dipaksa ikut. Tanpa ini, penelusuran impor bisa melewatkan Qt
 # dan menghasilkan EXE yang gagal dibuka (pernah terjadi di GitHub Actions).
 HIDDEN_IMPORTS = import_roots()
+
+# OpenCV butuh perlakuan khusus: modulnya bernama cv2 sedangkan paket
+# distribusinya opencv-python-headless. collect_all mengambil modul, pustaka
+# biner, dan berkas datanya sekaligus.
+cv2_datas, cv2_binaries, cv2_hidden = collect_all("cv2")
+HIDDEN_IMPORTS += cv2_hidden
 
 EXCLUDES = [
     "PySide6.QtWebEngineCore",
@@ -75,8 +90,8 @@ EXCLUDES = [
 a = Analysis(
     [LAUNCHER],
     pathex=[SRC],
-    binaries=[],
-    datas=[(os.path.join(ROOT, "docs", "manual.html"), "docs")],
+    binaries=cv2_binaries,
+    datas=[(os.path.join(ROOT, "docs", "manual.html"), "docs")] + cv2_datas,
     hiddenimports=HIDDEN_IMPORTS,
     hookspath=[],
     hooksconfig={},

@@ -17,6 +17,11 @@ def import_roots() -> list[str]:
     kadang tidak menemukan modul pihak ketiga sehingga hasil build bisa jadi
     EXE tanpa Qt sama sekali. Daftar ini dipakai kedua berkas spec lewat
     `hiddenimports` supaya isinya pasti ikut, apa pun hasil penelusuran.
+
+    Daftar ini sengaja tidak menyebut modul `cv2`. Nama paketnya
+    `opencv-python-headless` tetapi modul yang diimpor bernama `cv2`, dan
+    PyInstaller gagal keras bila diberi nama modul yang tidak bisa diimpor.
+    Karena itu `cv2` dicari lewat paket distribusinya, bukan lewat nama modul.
     """
     return [
         "PySide6",
@@ -24,5 +29,27 @@ def import_roots() -> list[str]:
         "PySide6.QtGui",
         "PySide6.QtWidgets",
         "numpy",
-        "cv2",
     ]
+
+
+def missing_requirements() -> list[str]:
+    """Paket wajib yang belum terpasang di lingkungan Python saat ini.
+
+    Dipakai skrip build untuk berhenti lebih awal dengan pesan yang jelas,
+    bukan menghasilkan paket setengah jadi yang baru ketahuan rusak setelah
+    diunduh pengguna.
+    """
+    from importlib import metadata
+
+    wajib = {
+        "PySide6": "PySide6",
+        "numpy": "numpy",
+        "opencv-python-headless": "cv2",
+    }
+    hilang = []
+    for nama_paket in wajib:
+        try:
+            metadata.distribution(nama_paket)
+        except metadata.PackageNotFoundError:
+            hilang.append(nama_paket)
+    return hilang

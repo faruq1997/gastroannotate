@@ -13,6 +13,14 @@ if [ ! -x "$python" ]; then
 fi
 
 "$python" -m pip install --upgrade pyinstaller
+
+# Berhenti lebih awal bila paket inti belum terpasang. Tanpa pemeriksaan ini,
+# PyInstaller tetap "berhasil" tetapi menghasilkan bundel tanpa Qt.
+if ! "$python" -c "from gastroannotate.brand import missing_requirements as m; h=m(); print('Paket belum terpasang:', ', '.join(h)) if h else print('Dependensi lengkap.'); raise SystemExit(1 if h else 0)"; then
+  echo "Dependensi belum lengkap. Jalankan: $python -m pip install -e \".[dev]\"" >&2
+  exit 1
+fi
+
 rm -rf build dist
 "$python" -m PyInstaller --noconfirm --clean packaging/gastroannotate.spec
 

@@ -17,6 +17,13 @@ if (-not (Test-Path $python)) {
 
 & $python -m pip install --upgrade pyinstaller | Out-Host
 
+# Berhenti lebih awal bila paket inti belum terpasang. Tanpa pemeriksaan ini,
+# PyInstaller tetap "berhasil" tetapi menghasilkan paket tanpa Qt.
+& $python -c "from gastroannotate.brand import missing_requirements as m; h=m(); print('Paket belum terpasang:', ', '.join(h)) if h else print('Dependensi lengkap.'); raise SystemExit(1 if h else 0)"
+if ($LASTEXITCODE -ne 0) {
+    throw "Dependensi belum lengkap. Jalankan: $python -m pip install -e `".[dev]`""
+}
+
 if (Test-Path "build") { Remove-Item -Recurse -Force "build" }
 if (Test-Path "dist") { Remove-Item -Recurse -Force "dist" }
 
